@@ -33,7 +33,7 @@ def _reverse(req: AnalysisRequest, hedge_ratio: int | None = None) -> dict:
     scenarios = []
     for name, change in reverse.SCENARIOS:
         batches = [service._paths(r, s, **change) for s in req.seeds]
-        m = reverse.minimum_budget(batches, ratios, req.budget_usd)
+        m = reverse.minimum_budget(batches, ratios, req.budget_usd, req.max_breach)
         scenarios.append({"scenario": name, "change": change, **m})
     base = scenarios[0]
     ratio = hedge_ratio if hedge_ratio is not None else base["ratio"]
@@ -42,7 +42,7 @@ def _reverse(req: AnalysisRequest, hedge_ratio: int | None = None) -> dict:
         raise HTTPException(422, f"hedge_ratio must be one of the scanned ratios: {ratios}")
     return {
         "resolved_inputs": r, "warnings": warnings, "planned_hours": q, "hedge_ratio": ratio,
-        "budget_per_hour": req.budget_usd / q,
+        "budget_per_hour": req.budget_usd / q, "confidence": 1 - req.max_breach,
         "max_price": [{"ratio": x, "max_price": reverse.max_affordable_price(req.budget_usd, q, x / 100, req.strike)}
                       for x in ratios],
         "minimum_budget": {k: base[k] for k in ("ratio", "budget_estimate", "extra_budget")},
@@ -51,7 +51,7 @@ def _reverse(req: AnalysisRequest, hedge_ratio: int | None = None) -> dict:
         "scenarios": [{k: s[k] for k in ("scenario", "change", "ratio", "budget_estimate", "extra_budget")} for s in scenarios],
         "notes": [
             "Maximum price assumes fixed volume and a perfect index match; it is a deterministic check, not a risk estimate.",
-            "Budget estimate: for each ratio take the 95th-percentile cost in each batch, keep the larger, then choose the ratio with the lowest.",
+            f"Budget estimate: for each ratio take the {1 - req.max_breach:.1%} quantile of cost in each batch (the entered breach limit), keep the larger, then choose the ratio with the lowest.",
             "The strike allowance is local: paths are held fixed and no dealer response is modelled.",
         ],
     }
@@ -103,10 +103,10 @@ def option_analytics(req: OptionsRequest):
 
     g = options.greeks(value, r["start_price"], r["sigma"], req.rate, req.tenor / 12)
     shorter = (options.payout_per_hour(service._paths(r, seed).index, req.tenor - 1, k) if req.tenor > 1 else 0.0)
-    g["theta_one_month_shorter"] = shorter - value(r["start_price"], r["sigma"])
+    g["theta_one_month_shorter"] = math.exp(-req.rate * (req.tenor - 1) / 12) * shorter - g["value"]
     return {
         "seed": seed, "spot": r["start_price"], "sigma": r["sigma"], "option_strike": k, "tenor": req.tenor,
-        "rate": req.rate, "planned_hours": req.planned_hours,
+        "rate": req.rate, "planned_hours": req.planned_hours, "tenor_hours": req.planned_hours_per_month * req.tenor,
         "surface": options.surface(service._paths(r, seed).index, strikes), "greeks": g, "warnings": warnings,
         "notes": [
             "Each cell is the mean payout per hedged hour of a call on the average of the first 1, 3, 6 or 12 simulated fixings, undiscounted.",
@@ -203,7 +203,7 @@ def lender_view(req: LenderRequest):
                  for c in conc if c["over_limit"] and len(conc) > 1]
     return {"covenant": cov, "collateral": {**col, "max_ltv": req.max_ltv}, "counterparties": rows, "concentration": conc,
             "total_missing_cash": sum(x["total_shortfall"] for x in rows), "warnings": warnings,
-            "notes": ["The operator receives fixed and pays floating on planned hours.",
+            "notes": ["The swap notional is the stress month's billed hours (GPUs x hours x utilisation), so it moves with the utilisation input.",
                       "Cash flows and the debt payment are assumed to fall in the same period and currency.",
                       "The collateral value is a scenario input, not an appraisal."]}
 
@@ -303,6 +303,8 @@ async def replay_telemetry(req: ReplayRequest):
     if req.contract_id not in twin.contracts:
         raise HTTPException(404, "unknown contract")
     c = twin.contracts[req.contract_id]
+    if c.gpus * req.minutes > 50_000:
+        raise HTTPException(413, "at most 50,000 events per request")
     events = telemetry.synthetic_replay(req.contract_id, c.gpus, req.minutes, req.busy_drop, datetime.now(timezone.utc),
                                         req.gap_minutes)
     result = twin.ingest(events)

@@ -272,3 +272,26 @@ def test_document_arithmetic():
     assert cap_payout(560_640, 4.75, 4.75) == 0 and cap_payout(560_640, 5.75, 4.75) == pytest.approx(560_640)
     p = simulate(42, 2000, 12, 46_720.0, 4.59, 4.50, 1.5, 0.35, 0.0, 0.0, 4.75)
     assert (p.invoice - p.swap) == pytest.approx(2_663_040)
+
+
+def test_review_fixes():
+    import math
+    # Greeks are discounted consistently with the value.
+    a = client.post("/v2/options", json={"paths": 5000}).json()["greeks"]
+    b = client.post("/v2/options", json={"paths": 5000, "rate": 0.05}).json()["greeks"]
+    for key in ("value", "delta", "gamma", "vega_per_vol_point"):
+        assert b[key] == pytest.approx(a[key] * math.exp(-0.05), rel=1e-9)
+    # A short option is scaled by its own period's hours.
+    assert client.post("/v2/options", json={"paths": 5000, "tenor": 3}).json()["tenor_hours"] == 3 * 46_720
+    # The budget estimate follows the entered breach limit.
+    loose = client.post("/v2/reverse", json={"paths": 5000, "max_breach": 0.20}).json()
+    tight = client.post("/v2/reverse", json={"paths": 5000}).json()
+    assert loose["confidence"] == pytest.approx(0.80)
+    assert loose["minimum_budget"]["budget_estimate"] < tight["minimum_budget"]["budget_estimate"]
+    # A user-entered price is never attributed to the public feed.
+    run = client.post("/v1/analysis", json={"paths": 5000, "start_price": 5.0}).json()
+    ans = client.post("/v2/analyst", json={"run_id": run["run_id"], "question": "Where does the price come from?"}).json()
+    assert "entered by the user" in ans["answer"] and not any(e["metric_id"].startswith("source.") for e in ans["evidence"])
+    # The synthetic replay obeys the event limit of POST /v2/telemetry.
+    client.post("/v2/contracts", json={"contract_id": "big", "gpus": 100_000})
+    assert client.post("/v2/telemetry/replay", json={"contract_id": "big", "minutes": 30}).status_code == 413

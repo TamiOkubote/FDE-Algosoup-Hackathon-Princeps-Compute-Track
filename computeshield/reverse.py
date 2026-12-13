@@ -25,17 +25,17 @@ def max_affordable_price(budget: float, hours: float, hedge: float, strike: floa
     return (budget / hours - hedge * strike) / (1 - hedge)
 
 
-def required_budgets(batches: list[Paths], ratios: list[int]) -> list[dict]:
-    """For each ratio, the larger 95th-percentile cost across the batches."""
+def required_budgets(batches: list[Paths], ratios: list[int], tail: float = TAIL) -> list[dict]:
+    """For each ratio, the larger (1 - tail) quantile of cost across the batches."""
     out = []
     for r in ratios:
-        limits = [float(np.quantile(p.invoice - (r / 100) * p.swap, 1 - TAIL)) for p in batches]
+        limits = [float(np.quantile(p.invoice - (r / 100) * p.swap, 1 - tail)) for p in batches]
         out.append({"ratio": r, "required_budget": max(limits)})
     return out
 
 
-def minimum_budget(batches: list[Paths], ratios: list[int], budget: float) -> dict:
-    rows = required_budgets(batches, ratios)
+def minimum_budget(batches: list[Paths], ratios: list[int], budget: float, tail: float = TAIL) -> dict:
+    rows = required_budgets(batches, ratios, tail)
     best = min(rows, key=lambda x: x["required_budget"])
     return {"ratio": best["ratio"], "budget_estimate": best["required_budget"],
             "extra_budget": max(0.0, best["required_budget"] - budget), "by_ratio": rows}

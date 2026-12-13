@@ -57,7 +57,7 @@ function Stress({ inputs }: Props) {
     data: [{ type: "scatter", mode: "lines+markers", x: data.required_budget_by_ratio.map((r: any) => r.ratio), y: data.required_budget_by_ratio.map((r: any) => r.required_budget),
       line: { color: C.swap }, hovertemplate: "%{x}% hedged<br>needs %{y:$,.0f}<extra></extra>" }] as Plotly.Data[],
     layout: { showlegend: false, xaxis: { title: { text: "Share of planned hours hedged" }, ticksuffix: "%", gridcolor: C.grid },
-      yaxis: { title: { text: "Budget for 95% of years" }, tickformat: "$.3s", gridcolor: C.grid },
+      yaxis: { title: { text: `Budget for ${pct(data.confidence, 0)} of years` }, tickformat: "$.3s", gridcolor: C.grid },
       shapes: [{ type: "line", x0: 0, x1: 100, y0: inputs.budget_usd, y1: inputs.budget_usd, line: { color: C.budget, dash: "dash", width: 1.5 } }] } as Partial<Plotly.Layout>,
   }), [data, inputs.budget_usd]);
   const sa = data?.strike_allowance;
@@ -96,12 +96,12 @@ function Stress({ inputs }: Props) {
             <label className="meta">at hedge <select value={data.hedge_ratio} onChange={(e) => setRatio(+e.target.value)}>
               {data.required_budget_by_ratio.filter((r: any) => r.ratio > 0).map((r: any) => <option key={r.ratio} value={r.ratio}>{r.ratio}%</option>)}</select></label></div>
           {sa && (<div className="stat">
-            <Stat label="Budget headroom at 95th percentile"><span className={sa.headroom_usd < 0 ? "fail" : ""}>{usd(sa.headroom_usd)}</span></Stat>
+            <Stat label={`Budget headroom at the ${pct(data.confidence, 0)} level`}><span className={sa.headroom_usd < 0 ? "fail" : ""}>{usd(sa.headroom_usd)}</span></Stat>
             <Stat label="Allowance per hedged hour">{usd(sa.allowance_per_hedged_hour, 4)}</Stat>
             <Stat label="Highest workable fixed rate">{usd(sa.upper_strike, 4)}</Stat>
             <Stat label="Cost of each extra $0.01">{usd(sa.cost_of_one_cent, 2)}</Stat>
           </div>)}
-          {sa && sa.headroom_usd < 0 && <p className="warn">At this ratio the 95th-percentile cost is already above the budget; the fixed rate would have to fall.</p>}
+          {sa && sa.headroom_usd < 0 && <p className="warn">At this ratio the {pct(data.confidence, 0)} cost level is already above the budget; the fixed rate would have to fall.</p>}
         </Card>
         <Card kind="assumption">
           <div className="card-head"><Tag kind="assumption" /><b>Outage example</b></div>
@@ -139,7 +139,15 @@ function Ops() {
     ws.onmessage = (m) => { const s = JSON.parse(m.data); if (s.hours.contract_id === "c8") setState(s); };
     return () => ws.close();
   }, []);
-  useEffect(() => { setIngest(null); act(v2post("contracts", { contract_id: "c8", billing })); }, [billing]); // eslint-disable-line
+  // Register the demo contract only when the server has none or the billing rule changes, so revisiting the tab keeps its record.
+  const known = useRef<string | null>(null);
+  const register = () => { known.current = billing; setIngest(null); return v2post("contracts", { contract_id: "c8", billing }); };
+  useEffect(() => {
+    if (known.current === billing) return;
+    if (known.current !== null) { act(register()); return; }
+    known.current = billing;
+    v2get("twin/c8").then((s) => { known.current = s.hours.billing; setState(s); setBilling(s.hours.billing); }).catch(() => act(register()));
+  }, [billing]); // eslint-disable-line
   useGSAP(() => {
     const mm = gsap.matchMedia();
     mm.add("(prefers-reduced-motion: no-preference)", () => { gsap.fromTo(".stat b", { opacity: 0.3 }, { opacity: 1, duration: 0.4, overwrite: true }); });
@@ -162,12 +170,12 @@ function Ops() {
         <div className="actions">
           <button className="primary" onClick={() => act(v2post("telemetry/replay", { contract_id: "c8", minutes: 30, busy_drop: 0.6 }))}>Replay 30 min, workload falls 60%</button>
           <button className="ghost" onClick={() => act(v2post("telemetry/replay", { contract_id: "c8", minutes: 30, busy_drop: 0.6 }))}>Send the same events again</button>
-          <button className="ghost" onClick={() => act(v2post("telemetry/replay", { contract_id: "c8", minutes: 10, busy_drop: 0, gap_minutes: 45 }))}>Replay a feed that stopped 45 min ago</button>
+          <button className="ghost" onClick={() => act(register().then(() => v2post("telemetry/replay", { contract_id: "c8", minutes: 10, busy_drop: 0, gap_minutes: 45 })))}>Reset, then replay a feed that stopped 45 min ago</button>
         </div>
         <div className="actions">
           <Field label="GPUs released" value={release} onChange={setRelease} min={0} max={64} />
           <button className="ghost" disabled={!Number.isFinite(release)} onClick={() => act(v2post("contracts/c8/release", { released_gpus: release }))}>Confirm release</button>
-          <button className="ghost" onClick={() => { setIngest(null); act(v2post("contracts", { contract_id: "c8", billing })); }}>Reset</button>
+          <button className="ghost" onClick={() => act(register())}>Reset</button>
         </div>
         {ingest && <p className="formula">Last post: {num(ingest.accepted)} accepted, {num(ingest.duplicates)} duplicates ignored, {ingest.rejected.length} rejected · snapshot {ingest.snapshot}</p>}
       </Card>
@@ -208,7 +216,9 @@ function Ops() {
 
 function Options({ inputs }: Props) {
   const [k, setK] = useState(inputs.strike);
-  const [tenor, setTenor] = useState(Math.min(12, inputs.months));
+  const tenors = [1, 3, 6, 12].filter((t) => t <= inputs.months);
+  const [picked, setTenor] = useState(12);
+  const tenor = tenors.includes(picked) ? picked : tenors[tenors.length - 1];
   const [sigma, setSigma] = useState(inputs.sigma);
   const ok = Number.isFinite(k) && k > 0;
   const { data, error, busy } = useLoad(JSON.stringify([inputs, k, tenor, sigma]), () =>
@@ -235,10 +245,10 @@ function Options({ inputs }: Props) {
         <div className="fields">
           <Field label="Option strike" value={k} onChange={setK} step={0.05} prefix="$" />
           <label className="field"><span>Averaging period</span><select className="cellin" value={tenor} onChange={(e) => setTenor(+e.target.value)}>
-            {[1, 3, 6, 12].filter((t) => t <= inputs.months).map((t) => <option key={t} value={t}>{t} months</option>)}</select></label>
+            {tenors.map((t) => <option key={t} value={t}>{t} months</option>)}</select></label>
         </div>
         {g && (<Table><tbody>
-          <tr><td>Value per hedged hour</td><td className="r">{usd(g.value, 4)}</td><td className="meta">× {num(data.planned_hours)} h = {usd(g.value * data.planned_hours)}</td></tr>
+          <tr><td>Value per hedged hour</td><td className="r">{usd(g.value, 4)}</td><td className="meta">× {num(data.tenor_hours)} h over {data.tenor} mo = {usd(g.value * data.tenor_hours)}</td></tr>
           <tr><td>Delta</td><td className="r">{g.delta.toFixed(4)}</td><td>{g.unstable.delta ? <span className="pill bad">Unstable</span> : <span className="meta">half-bump {g.delta_half_bump.toFixed(4)}</span>}</td></tr>
           <tr><td>Gamma</td><td className="r">{g.gamma.toFixed(4)}</td><td>{g.unstable.gamma ? <span className="pill bad">Unstable</span> : <span className="meta">half-bump {g.gamma_half_bump.toFixed(4)}</span>}</td></tr>
           <tr><td>Vega</td><td className="r">{usd(g.vega_per_vol_point, 4)}</td><td className="meta">per +1 volatility point</td></tr>

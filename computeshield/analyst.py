@@ -85,7 +85,7 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
              "; run B uses {other.inputs.budget_usd} and selects " + ("{other.run.selected_ratio}" if other["selected_ratio"] is not None else "no ratio") + ".")
         return {**out, **_render(t, {**m, **m2}), "tools_used": ["compare_runs"], "compared_with": other["run_id"]}
     if "source" in q or "price come" in q or "quote" in q:
-        if run.get("snapshot") is None:
+        if run.get("snapshot") is None or run.get("scenario_mode"):
             t = "The start price of {inputs.start_price} per GPU-hour was entered by the user; no public quote backs this run."
         else:
             t = ("The start price is {inputs.start_price} per GPU-hour from {source.name}, observed {source.observed_at} "

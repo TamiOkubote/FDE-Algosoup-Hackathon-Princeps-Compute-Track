@@ -44,11 +44,13 @@ def greeks(value, spot: float, sigma: float, rate: float, tenor_years: float, bu
         return abs(a - b) > 0.05 * max(abs(a), abs(b), 1e-9)
 
     discounted = lambda r: np.exp(-r * tenor_years) * v0  # noqa: E731
+    df = float(np.exp(-rate * tenor_years))
+    delta, gamma, delta_h, gamma_h = (df * x for x in (delta, gamma, delta_h, gamma_h))
     return {
         "value": float(discounted(rate)),
         "delta": delta, "gamma": gamma, "delta_half_bump": delta_h, "gamma_half_bump": gamma_h,
         "unstable": {"delta": bool(differs(delta, delta_h)), "gamma": bool(differs(gamma, gamma_h))},
-        "vega_per_vol_point": value(spot, sigma + 0.01) - v0,
+        "vega_per_vol_point": df * (value(spot, sigma + 0.01) - v0),
         "rho_per_rate_point": float(discounted(rate + 0.01) - discounted(rate)),
         "spot_bump": bump,
     }
