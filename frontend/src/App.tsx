@@ -90,16 +90,19 @@ export default function App() {
   const quote = snap?.selected;
   const startPrice = draft.start_price ?? quote?.usd_per_gpu_hour;
 
+  // Follow-up requests reuse the snapshot the analysis ran on, not whatever is newest now.
+  const pinned = useMemo<Inputs>(() => ({ ...inputs, snapshot_id: result?.snapshot?.snapshot_id ?? null }), [inputs, result]);
+
   const openPath = useCallback((path: number) => {
     if (!result) return;
-    getLedger(inputs, result.path_sample.seed, path, ratio / 100).then(setLedger).catch((e) => setError(e.message));
-  }, [inputs, result, ratio]);
+    getLedger(pinned, result.path_sample.seed, path, ratio / 100).then(setLedger).catch((e) => setError(e.message));
+  }, [pinned, result, ratio]);
 
   useEffect(() => { if (ledger && Math.round(ledger.hedge_ratio * 100) !== ratio) openPath(ledger.path); }, [ratio]); // eslint-disable-line
 
   const exportCsv = async () => {
     if (!ledger) return;
-    const text = await getLedgerCsv(inputs, ledger.seed, ledger.path, ledger.hedge_ratio);
+    const text = await getLedgerCsv(pinned, ledger.seed, ledger.path, ledger.hedge_ratio);
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([text], { type: "text/csv" }));
     a.download = `ledger-seed${ledger.seed}-path${ledger.path}.csv`;
@@ -108,7 +111,7 @@ export default function App() {
 
   const runStress = async () => {
     setStressBusy(true); setError("");
-    try { setStress(await runAnalysis({ ...inputs, ...stressDraft })); } catch (e: any) { setError(e.message); }
+    try { setStress(await runAnalysis({ ...pinned, ...stressDraft })); } catch (e: any) { setError(e.message); }
     setStressBusy(false);
   };
 
