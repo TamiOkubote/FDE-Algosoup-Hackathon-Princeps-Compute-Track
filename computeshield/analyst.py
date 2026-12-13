@@ -118,8 +118,8 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
             t = "No ratio passes in every seed, so none is recommended. The closest estimate needs a budget of {reverse.min_budget}."
         else:
             t = (f"{{run.selected_ratio}} is the smallest ratio that keeps breaches within {{inputs.max_breach}} in every seed. "
-                 f"On seed {seed} it raises the mean cost from {{seed{seed}.swap0.mean_cost}} to {{seed{seed}.swap{show}.mean_cost}} "
-                 f"and cuts the worst-5% mean from {{seed{seed}.swap0.cvar95}} to {{seed{seed}.swap{show}.cvar95}}.")
+                 f"On seed {seed} it moves the mean cost from {{seed{seed}.swap0.mean_cost}} to {{seed{seed}.swap{show}.mean_cost}} "
+                 f"and the worst-5% mean from {{seed{seed}.swap0.cvar95}} to {{seed{seed}.swap{show}.cvar95}}.")
         return {**out, **_render(t, m)}
     return {**out, "answered": False, "evidence": [], "tools_used": [],
             "answer": "No template matches that question. Supported questions: " + " ".join(QUESTIONS)}
