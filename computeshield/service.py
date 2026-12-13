@@ -128,7 +128,7 @@ def analysis(req: AnalysisRequest):
         {"label": "Planned GPU-hours", "formula": f"{req.gpu_count} GPUs x {req.hours_per_month:g} h x {req.months} months",
          "value": q_total},
         {"label": "Constant-price bill", "formula": f"{q_total:,.0f} h x ${start:.2f}", "value": q_total * start},
-        {"label": "Hedged hours at the displayed ratio", "formula": f"{show}% x {q_total:,.0f} h", "value": show / 100 * q_total},
+        {"label": f"Hedged hours at the {show}% ratio", "formula": f"{show}% x {q_total:,.0f} h", "value": show / 100 * q_total},
         {"label": "Fully matched fixed cost", "formula": f"{q_total:,.0f} h x ${req.strike:.2f}", "value": q_total * req.strike},
         {"label": "Change in mean cost", "formula": f"mean at {show}% - mean unhedged (seed {first_seed})",
          "value": chosen["mean_cost"] - unhedged["mean_cost"]},

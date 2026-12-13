@@ -323,7 +323,7 @@ export default function App() {
         <section>
           <h2><span>03</span> Explain one outcome</h2>
           <div className="card simulated">
-            <div className="card-head"><Tag kind="simulated" /><span className="meta">Click a point to open that year's monthly ledger. Dashed line is the budget per planned GPU-hour.</span></div>
+            <div className="card-head"><Tag kind="simulated" /><span className="meta">Click any point to open that path's monthly ledger under the {ratio}% swap, whichever series the point belongs to. Dashed line is the budget per planned GPU-hour.</span></div>
             <div className="grid two">
               <div>{scatter && <Plot data={scatter.data} layout={scatter.layout} height={360} onPointClick={(p) => openPath(p as number)} />}</div>
               <div>
@@ -341,7 +341,7 @@ export default function App() {
                     </tbody>
                   </table>
                   <p className="note">Reconciles to the annual figure {usd(ledger.annual_cost, 2)} (difference {usd(Math.abs(ledger.reconciliation_difference), 2)}), which is {ledger.annual_cost > inputs.budget_usd ? "over" : "within"} the {usd(inputs.budget_usd)} budget.
-                    Split: fixed cost {usd(ledger.decomposition.fixed_cost)} + unmatched volume {usd(ledger.decomposition.unmatched_volume)} + provider spread {usd(ledger.decomposition.provider_spread)}. A positive settlement is paid to the buyer.</p>
+                    Split: fixed cost {usd(ledger.decomposition.fixed_cost)} + unmatched volume {usd(ledger.decomposition.unmatched_volume)} + provider spread {usd(ledger.decomposition.provider_spread)}. A positive settlement is paid to the buyer. The ledger shows swap cash flows only; on this path the full annual cap would pay {usd(ledger.cap_payout)}.</p>
                 </>)}
               </div>
             </div>
