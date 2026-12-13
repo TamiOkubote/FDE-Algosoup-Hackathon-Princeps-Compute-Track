@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from functools import lru_cache
+from collections import OrderedDict
+from threading import Lock
 
 import numpy as np
 
@@ -24,10 +25,33 @@ class Paths:
     average: np.ndarray    # (n,) average fixing
 
 
-@lru_cache(maxsize=24)
-def simulate(seed: int, n: int, months: int, planned_hours_per_month: float, start_price: float,
-             long_run_price: float, kappa: float, sigma: float, basis: float, demand: float,
-             strike: float) -> Paths:
+CACHE_BYTES = 256 * 1024**2
+_cache: OrderedDict[tuple, Paths] = OrderedDict()
+_cache_lock = Lock()
+
+
+def _size(paths: Paths) -> int:
+    return sum(a.nbytes for a in vars(paths).values())
+
+
+def simulate(*args) -> Paths:
+    """Paths for one parameter set, reused across requests within a fixed memory budget."""
+    with _cache_lock:
+        if args in _cache:
+            _cache.move_to_end(args)
+            return _cache[args]
+    paths = _simulate(*args)
+    with _cache_lock:
+        _cache[args] = paths
+        _cache.move_to_end(args)
+        while len(_cache) > 1 and sum(map(_size, _cache.values())) > CACHE_BYTES:
+            _cache.popitem(last=False)
+    return paths
+
+
+def _simulate(seed: int, n: int, months: int, planned_hours_per_month: float, start_price: float,
+              long_run_price: float, kappa: float, sigma: float, basis: float, demand: float,
+              strike: float) -> Paths:
     rng = np.random.default_rng(seed)
     a = math.exp(-kappa / 12)
     mu = math.log(long_run_price)
