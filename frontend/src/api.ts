@@ -56,7 +56,7 @@ export interface Analysis {
   selection: { reason?: string; closest_ratio?: number; closest_breach_rate?: number; gap?: number };
   display_ratio: number;
   stress_tests: { scenario: string; interpretation: string; breach_at_90: number | null; first_passing_ratio: number | null }[];
-  histogram: { seed: number; edges: number[]; swap: Record<string, number[]>; cap: number[] };
+  histogram: { seed: number; edges: number[]; swap: Record<string, number[]>; cap: number[]; beyond: { swap: Record<string, number>; cap: number } };
   path_sample: { seed: number; paths: PathPoint[] };
   calculation_examples: { label: string; formula: string; value: number }[];
   warnings: string[];

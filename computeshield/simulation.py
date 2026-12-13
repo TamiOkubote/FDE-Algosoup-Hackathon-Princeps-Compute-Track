@@ -132,22 +132,26 @@ def first_passing(rows: list[dict], max_breach: float) -> int | None:
     return next((row["ratio"] for row in rows if row["breach_rate"] <= max_breach), None)
 
 
-def histograms(paths: Paths, ratios: list[int], cap_cost: np.ndarray, budget: float, bins: int = 70) -> dict:
+def histograms(paths: Paths, ratios: list[int], cap_cost: np.ndarray, bins: int = 70) -> dict:
     """Common bins across all strategies, from the same paths.
 
-    The range covers every strategy and the budget; only the far tail above it shares the last bin.
+    The range covers every strategy up to its 99.95th percentile. Paths above it are counted
+    in `beyond` rather than drawn in a bin that understates their cost.
     """
-    full = paths.invoice - paths.swap
-    series = (paths.invoice, full, cap_cost)
+    series = (paths.invoice, paths.invoice - paths.swap, cap_cost)
     lo = float(min(s.min() for s in series))
-    hi = float(max(budget, *(np.quantile(s, 0.9995) for s in series)))
+    hi = float(max(np.quantile(s, 0.9995) for s in series))
     edges = np.linspace(lo, hi, bins + 1)
+    swap = {str(r): paths.invoice - (r / 100) * paths.swap for r in ratios}
     def count(cost):
-        return np.histogram(np.clip(cost, lo, hi), bins=edges)[0].tolist()
+        return np.histogram(cost, bins=edges)[0].tolist()
+    def beyond(cost):
+        return int(np.count_nonzero(cost > hi))
     return {
         "edges": edges.tolist(),
-        "swap": {str(r): count(paths.invoice - (r / 100) * paths.swap) for r in ratios},
+        "swap": {r: count(c) for r, c in swap.items()},
         "cap": count(cap_cost),
+        "beyond": {"swap": {r: beyond(c) for r, c in swap.items()}, "cap": beyond(cap_cost)},
     }
 
 

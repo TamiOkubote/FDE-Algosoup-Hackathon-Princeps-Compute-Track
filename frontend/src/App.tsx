@@ -313,7 +313,8 @@ export default function App() {
               </div>
             </div>
             <div className="grid two">
-              <div><h4>Annual cost distribution</h4>{histogram && <Plot data={histogram.data} layout={histogram.layout} />}</div>
+              <div><h4>Annual cost distribution</h4>{histogram && <Plot data={histogram.data} layout={histogram.layout} />}
+                <p className="note">Not drawn, above {usd(result.histogram.edges[result.histogram.edges.length - 1])}: {num(result.histogram.beyond.swap["0"])} floating, {num(result.histogram.beyond.swap[String(ratio)])} swap and {num(result.histogram.beyond.cap)} cap paths. They still count in every figure.</p></div>
               <div><h4>Breach frequency by hedge ratio</h4>{breachCurve && <Plot data={breachCurve.data} layout={breachCurve.layout} />}</div>
             </div>
             {result.warnings.filter((w) => !snap?.warnings.includes(w)).map((w) => <p className="warn" key={w}>{w}</p>)}

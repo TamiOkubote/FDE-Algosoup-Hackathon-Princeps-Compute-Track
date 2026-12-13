@@ -185,7 +185,8 @@ def test_horizon_beyond_one_year_is_rejected():
 def test_histogram_range_covers_swap_costs_above_floating():
     from computeshield.simulation import simulate, histograms
     p = simulate(42, 5000, 12, 46720.0, 4.59, 4.59, 1.5, 0.35, 0.10, 0.10, 10.0)
-    h = histograms(p, [0, 100], p.invoice, 2_850_000)
+    h = histograms(p, [0, 100], p.invoice)
     counts = h["swap"]["100"]
     assert counts[-1] < 0.01 * sum(counts)
-    assert sum(counts) == 5000
+    assert sum(counts) + h["beyond"]["swap"]["100"] == 5000
+    assert h["beyond"]["swap"]["100"] <= 5
