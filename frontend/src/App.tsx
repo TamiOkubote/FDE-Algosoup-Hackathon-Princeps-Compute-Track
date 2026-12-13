@@ -293,7 +293,8 @@ export default function App() {
         </div>
 
         {showOffers && snap && (
-          <Card kind="public offers">
+          <Card kind="public offers-card">
+            <div className="offers">
             <table>
               <thead><tr><th>Provider</th><th>Variant</th><th>Type</th><th>Instance</th><th>Stock</th><th className="r">USD / GPU-h</th></tr></thead>
               <tbody>{snap.comparables.map((o, i) => (
@@ -311,6 +312,7 @@ export default function App() {
               <p className="note"><a href={snap.reservations.source_url} target="_blank" rel="noreferrer">{snap.reservations.source_name}</a>, retrieved {utc(snap.reservations.retrieved_at)}. {snap.reservations.note} A 2-week to 1-year band gives no distinct monthly maturities, so no forward curve is built from it.</p>
             </>)}
             <p className="note">{snap.composite.rule}</p>
+          </div>
           </Card>
         )}
       </Reveal>

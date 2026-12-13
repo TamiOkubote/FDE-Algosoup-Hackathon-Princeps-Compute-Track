@@ -41,9 +41,9 @@ h4 { margin: 16px 0 4px; font-size: 13px; font-weight: 600; }
 .card::after, .kpi::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--brackets); background-repeat: no-repeat; }
 .card.assumption { --c: var(--asm); }
 .card.simulated { --c: var(--sim); }
-.card.offers { margin-top: 16px; max-height: 520px; overflow: auto; background: var(--brackets), var(--surface); background-repeat: no-repeat; }
-/* The offers card scrolls, so its brackets sit on the box itself rather than on a child that would scroll away. */
-.card.offers::after { display: none; }
+.card.offers-card { margin-top: 16px; }
+/* The list scrolls inside the card so the frame and its brackets stay put. */
+.offers { max-height: 480px; overflow: auto; }
 .card .spotlight-card__border, .card .spotlight-card__edge { z-index: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
 .meta { color: var(--mute); font-size: 12px; }
