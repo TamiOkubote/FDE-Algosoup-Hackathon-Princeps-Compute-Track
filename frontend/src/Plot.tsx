@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import Plotly from "plotly.js-dist-min";
 
-const FONT = { family: "Inter, system-ui, sans-serif", size: 12, color: "#c3cedb" };
+const FONT = { family: "Inter Variable, Inter, system-ui, sans-serif", size: 12, color: "#ecc0b7" };
 
 export default function Plot({ data, layout, height = 320, onPointClick }: {
   data: Plotly.Data[];
@@ -22,7 +22,7 @@ export default function Plot({ data, layout, height = 320, onPointClick }: {
       paper_bgcolor: "rgba(0,0,0,0)",
       plot_bgcolor: "rgba(0,0,0,0)",
       legend: { orientation: "h", y: 1.12, x: 0 },
-      hoverlabel: { bgcolor: "#0d131b", bordercolor: "#2a3644", font: { color: "#e6edf3" } },
+      hoverlabel: { bgcolor: "#1a0805", bordercolor: "#5a2a1f", font: { color: "#f2e3e0" } },
       ...layout,
     }, { displayModeBar: false, responsive: true });
     const plot = el as unknown as Plotly.PlotlyHTMLElement;

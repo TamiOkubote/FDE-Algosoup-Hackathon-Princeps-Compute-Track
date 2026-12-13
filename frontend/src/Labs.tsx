@@ -225,7 +225,7 @@ function Options({ inputs }: Props) {
     ok ? v2post("options", { ...inputs, sigma, option_strike: k, tenor }) : Promise.reject(new Error("Enter a positive option strike.")));
   const heat = useMemo(() => data && ({
     data: [{ type: "heatmap", z: data.surface.payout, x: data.surface.strikes.map((s: number) => usd(s, 2)), y: data.surface.tenors.map((t: number) => `${t} mo`),
-      colorscale: [[0, "#0b1017"], [1, C.cap]], texttemplate: "%{z:.4f}", hovertemplate: "Strike %{x}, %{y}<br>%{z:.4f} USD per hour<extra></extra>", showscale: false }] as Plotly.Data[],
+      colorscale: [[0, "#1a0805"], [1, C.cap]], texttemplate: "%{z:.4f}", hovertemplate: "Strike %{x}, %{y}<br>%{z:.4f} USD per hour<extra></extra>", showscale: false }] as Plotly.Data[],
     layout: { xaxis: { title: { text: "Strike" }, type: "category" }, yaxis: { title: { text: "Averaging period" }, type: "category", autorange: "reversed" } } as Partial<Plotly.Layout>,
   }), [data]);
   const g = data?.greeks;
