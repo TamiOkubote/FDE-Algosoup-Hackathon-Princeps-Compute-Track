@@ -303,6 +303,8 @@ def test_review_fixes():
 
 def test_analyst_refuses_unrelated_questions():
     run = client.post("/v1/analysis", json={"paths": 5000}).json()
-    for q in ("What is the capital of France?", "Why is the sky blue?", "Which film won?"):
+    for q in ("What is the capital of France?", "Why is the sky blue?", "Which film won?", "What is the contract duration?"):
         ans = client.post("/v2/analyst", json={"run_id": run["run_id"], "question": q}).json()
         assert ans["answered"] is False and ans["evidence"] == []
+    over = client.post("/v2/analyst", json={"run_id": run["run_id"], "question": "Why is my spending over the limit?"}).json()
+    assert over["answered"] and "inputs.max_breach" in {e["metric_id"] for e in over["evidence"]}

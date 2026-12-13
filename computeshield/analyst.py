@@ -71,6 +71,9 @@ def _render(template: str, m: dict[str, dict]) -> dict:
 
 def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -> dict:
     q = question.lower()
+
+    def has(*words):  # whole words only, so "duration" is not "ratio" and "capital" is not "cap"
+        return bool(re.search(r"\b(" + "|".join(words) + r")\b", q))
     m = metrics(run, reverse)
     seed = next(iter(run["per_seed"]))
     show = run["display_ratio"]
@@ -79,12 +82,12 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
     if WRITE_WORDS.search(q):
         return {**out, "answered": False, "evidence": [], "tools_used": [],
                 "answer": "The analyst is read-only. It cannot amend, place or resize a position; it can only explain a stored run."}
-    if "compare" in q and other is not None:
+    if has("compare", "comparison") and other is not None:
         m2 = {f"other.{k}": v for k, v in metrics(other).items()}
         t = ("Run A uses a {inputs.budget_usd} budget and selects " + ("{run.selected_ratio}" if run["selected_ratio"] is not None else "no ratio") +
              "; run B uses {other.inputs.budget_usd} and selects " + ("{other.run.selected_ratio}" if other["selected_ratio"] is not None else "no ratio") + ".")
         return {**out, **_render(t, {**m, **m2}), "tools_used": ["compare_runs"], "compared_with": other["run_id"]}
-    if "source" in q or "price come" in q or "quote" in q:
+    if has("source", "quote", "provenance") or "price come" in q:
         if run.get("snapshot") is None or run.get("scenario_mode"):
             t = "The start price of {inputs.start_price} per GPU-hour was entered by the user; no public quote backs this run."
         else:
@@ -95,12 +98,12 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
         t = ("The lowest budget estimate is {reverse.min_budget} at a {reverse.min_budget_ratio} hedge, "
              "against the entered budget of {inputs.budget_usd}.")
         return {**out, **_render(t, m)}
-    if re.search(r"\bcap\b", q):
+    if has("cap"):
         t = (f"On seed {seed} the full annual cap costs {{seed{seed}.cap.mean_cost}} on average including a "
              f"{{seed{seed}.cap.premium}} premium and exceeds the budget in {{seed{seed}.cap.breach_rate}} of years; "
              f"the {show}% swap exceeds it in {{seed{seed}.swap{show}.breach_rate}}.")
         return {**out, **_render(t, m)}
-    if "fail" in q or "breach" in q or ("why" in q and "budget" in q):
+    if has("fail", "fails", "failed", "breach", "breaches", "exceed", "exceeds", "shortfall") or (has("why") and has("budget", "limit", "spend", "spending", "cost")):
         if run["selected_ratio"] is None:
             t = ("No hedge ratio meets the {inputs.max_breach} limit. The estimated budget rises to {reverse.min_budget}. "
                  "The gap is {reverse.extra_budget} even at {reverse.min_budget_ratio} coverage of planned hours. "
@@ -110,7 +113,7 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
                  f"exceed {{inputs.budget_usd}}; at {{run.selected_ratio}} the rate is {{seed{seed}.swap{show}.breach_rate}}, "
                  "inside the {inputs.max_breach} limit.")
         return {**out, **_render(t, m)}
-    if "hedge" in q or "ratio" in q or "recommend" in q:
+    if has("hedge", "ratio", "recommend", "recommended", "choose"):
         if run["selected_ratio"] is None:
             t = "No ratio passes in every seed, so none is recommended. The closest estimate needs a budget of {reverse.min_budget}."
         else:
