@@ -18,7 +18,7 @@ class AnalysisRequest(BaseModel):
     node_gpus: int = Field(8, ge=1, le=1024)
     gpu_count: int = Field(64, ge=1, le=1_000_000)
     hours_per_month: float = Field(730, gt=0, le=744)
-    months: int = Field(12, ge=1, le=60)
+    months: int = Field(12, ge=1, le=12)
     budget_usd: float = Field(2_850_000, gt=0)
     strike: float = Field(4.75, gt=0, le=1000)
     max_breach: float = Field(0.05, gt=0, lt=1)

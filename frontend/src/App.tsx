@@ -229,7 +229,7 @@ export default function App() {
             <div className="fields">
               <Field label="GPUs" value={draft.gpu_count} onChange={set("gpu_count")} min={1} />
               <Field label="Hours per month" value={draft.hours_per_month} onChange={set("hours_per_month")} min={1} max={744} />
-              <Field label="Months" value={draft.months} onChange={set("months")} min={1} max={60} />
+              <Field label="Months" value={draft.months} onChange={set("months")} min={1} max={12} />
               <Field label="Annual budget" value={draft.budget_usd} onChange={set("budget_usd")} step={50000} prefix="$" />
               <Field label="Proposed fixed rate" value={draft.strike} onChange={set("strike")} step={0.05} prefix="$" suffix="/GPU-h" />
               <Field label="Cap premium" value={draft.cap_premium_per_hour} onChange={set("cap_premium_per_hour")} step={0.05} prefix="$" suffix="/GPU-h" />
