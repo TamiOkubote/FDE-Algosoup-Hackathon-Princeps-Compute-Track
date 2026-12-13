@@ -1,0 +1,26 @@
+{
+  "site_id": "westkite-39.0168_-77.4597-20261213",
+  "source_name": "West Kite",
+  "source_url": "https://api.westkite.com/v1/lookup",
+  "licence": "Each result names its publisher; West Kite terms at https://westkite.com/terms",
+  "query": {
+    "lat": 39.0168,
+    "lng": -77.4597,
+    "types": [
+      "flood_zones",
+      "natural_hazard_risk",
+      "wildfire",
+      "seismic",
+      "hail",
+      "sea_level_rise",
+      "power_outages",
+      "substations",
+      "transmission_lines",
+      "transmission_redundancy",
+      "power_capacity",
+      "data_center_moratoriums"
+    ]
+  },
+  "retrieved_at": "2026-12-13T12:01:33Z",
+  "sha256": "b6091891d29ca5985f725a0d9885b53cef6a9d6cc93f59f3f6830b61bf433939"
+}

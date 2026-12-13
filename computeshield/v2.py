@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
 
-from . import analyst, credit, forecast, options, portfolio, reverse, service, telemetry
+from . import analyst, credit, forecast, options, portfolio, reverse, service, site, telemetry
 from .contracts import AnalysisRequest
 from .simulation import simulate
 
@@ -73,6 +73,37 @@ class OutageRequest(Strict):
 @router.post("/outage")
 def outage(req: OutageRequest):
     return reverse.outage(**req.model_dump())
+
+
+# ---------- physical site risk ----------
+
+class SiteRequest(Strict):
+    lat: float = Field(39.0168, ge=18, le=72)
+    lng: float = Field(-77.4597, ge=-180, le=-65)
+    refresh: bool = False
+    gpus: int = Field(64, ge=1, le=1_000_000)
+    downtime_share: float = Field(1.0, ge=0, le=1)
+    replacement_rate: float = Field(6.50, gt=0, le=1000)
+    contract_rate: float = Field(4.59, gt=0, le=1000)
+    credited: bool = True
+
+
+@router.post("/site")
+def site_risk(req: SiteRequest):
+    refresh_error = None
+    if req.refresh:
+        _, refresh_error = site.refresh(req.lat, req.lng)
+    try:
+        s = site.load_site(req.lat, req.lng)
+    except site.SiteError as exc:
+        detail = f"No site data for this point: {exc}."
+        raise HTTPException(503 if refresh_error else 404,
+                            f"{detail} Live lookup failed: {refresh_error}." if refresh_error else f"{detail} Refresh to fetch it from West Kite.") from exc
+    out = site.assess(s, req.gpus, req.downtime_share, req.replacement_rate, req.contract_rate, req.credited)
+    if refresh_error:
+        out["warnings"].insert(0, f"Live lookup failed ({refresh_error}); showing the archived lookup from {s['retrieved_at']}.")
+    out["refresh_failed"] = bool(refresh_error)
+    return out
 
 
 # ---------- options ----------
