@@ -155,7 +155,7 @@ def analysis(req: AnalysisRequest):
         "selection": detail,
         "display_ratio": show,
         "stress_tests": stress,
-        "histogram": {"seed": first_seed, **histograms(base, ratios, base.invoice - base.call + premium)},
+        "histogram": {"seed": first_seed, **histograms(base, ratios, base.invoice - base.call + premium, req.budget_usd)},
         "path_sample": {"seed": first_seed, "paths": path_sample(base, req.budget_usd)},
         "calculation_examples": examples,
         "warnings": warnings,

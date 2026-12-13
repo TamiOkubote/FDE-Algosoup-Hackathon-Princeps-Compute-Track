@@ -132,10 +132,15 @@ def first_passing(rows: list[dict], max_breach: float) -> int | None:
     return next((row["ratio"] for row in rows if row["breach_rate"] <= max_breach), None)
 
 
-def histograms(paths: Paths, ratios: list[int], cap_cost: np.ndarray, bins: int = 70) -> dict:
-    """Common bins across all strategies, from the same paths."""
-    lo = float(min(paths.invoice.min(), cap_cost.min()))
-    hi = float(np.quantile(paths.invoice, 0.9995))
+def histograms(paths: Paths, ratios: list[int], cap_cost: np.ndarray, budget: float, bins: int = 70) -> dict:
+    """Common bins across all strategies, from the same paths.
+
+    The range covers every strategy and the budget; only the far tail above it shares the last bin.
+    """
+    full = paths.invoice - paths.swap
+    series = (paths.invoice, full, cap_cost)
+    lo = float(min(s.min() for s in series))
+    hi = float(max(budget, *(np.quantile(s, 0.9995) for s in series)))
     edges = np.linspace(lo, hi, bins + 1)
     def count(cost):
         return np.histogram(np.clip(cost, lo, hi), bins=edges)[0].tolist()
