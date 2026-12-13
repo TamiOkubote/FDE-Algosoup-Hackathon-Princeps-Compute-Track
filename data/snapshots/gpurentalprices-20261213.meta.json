@@ -1,0 +1,8 @@
+{
+  "snapshot_id": "gpurentalprices-20261213",
+  "source_name": "GPU Rental Prices",
+  "source_url": "https://gpurentalprices.com/api/latest.json",
+  "licence": "CC BY 4.0, credit GPU Rental Prices (https://gpurentalprices.com/data)",
+  "retrieved_at": "2026-12-13T10:04:11Z",
+  "sha256": "2a6192fa292c67f088c307c5030d1ecc7c6c6e1b459e269511a7754637dce966"
+}
