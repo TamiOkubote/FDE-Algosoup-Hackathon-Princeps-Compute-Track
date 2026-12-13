@@ -147,3 +147,7 @@ export const getLedger = (inputs: Inputs, seed: number, path: number, hedge_rati
   call<Ledger>("/v1/ledger", post({ ...inputs, seed, path, hedge_ratio }));
 export const getLedgerCsv = (inputs: Inputs, seed: number, path: number, hedge_ratio: number) =>
   call<string>("/v1/ledger.csv", post({ ...inputs, seed, path, hedge_ratio }));
+
+// ComputeShield 2.0. Responses are rendered directly, so they are typed loosely.
+export const v2post = <T = any>(path: string, body: unknown) => call<T>(`/v2/${path}`, post(body));
+export const v2get = <T = any>(path: string) => call<T>(`/v2/${path}`);

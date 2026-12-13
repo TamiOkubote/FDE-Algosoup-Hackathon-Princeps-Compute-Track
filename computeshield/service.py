@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.encoders import jsonable_encoder as jsonable
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -214,6 +215,10 @@ def path_ledger_csv(req: LedgerRequest):
     return PlainTextResponse(buf.getvalue(), media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="ledger-seed{req.seed}-path{req.path}.csv"'})
 
+
+from . import v2  # noqa: E402  (v2 uses the helpers above)
+
+app.include_router(v2.router)
 
 _dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if _dist.exists():

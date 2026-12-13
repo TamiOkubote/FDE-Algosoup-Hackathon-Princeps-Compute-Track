@@ -1,0 +1,10 @@
+{
+  "source_name": "GPU Rental Prices daily snapshots",
+  "source_url": "https://github.com/adriannutiu/gpu-rental-prices",
+  "source_commit": "996c8fbf090f0a768983030053b8d56849398f06",
+  "licence": "CC BY 4.0, credit GPU Rental Prices (https://gpurentalprices.com/data)",
+  "first_date": "2026-09-03",
+  "last_date": "2026-12-12",
+  "days": 90,
+  "series": "H100 80 GB on-demand: median per provider, then median across providers (same rule as the live composite). lambda_8x is Lambda's 8-GPU H100 on-demand rate."
+}

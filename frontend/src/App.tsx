@@ -6,8 +6,9 @@ import CountUp from "./reactbits/CountUp";
 import DotGrid from "./reactbits/DotGrid";
 import ShinyText from "./reactbits/ShinyText";
 import SplitText from "./reactbits/SplitText";
-import SpotlightCard from "./reactbits/SpotlightCard";
 import Plot from "./Plot";
+import Labs, { TABS, type TabId } from "./Labs";
+import { C, Card, Field, Tag, num, pct, signed, usd } from "./ui";
 import { Analysis, Inputs, Ledger, Metrics, Snapshot, getLedger, getLedgerCsv, getSnapshot, runAnalysis } from "./api";
 
 const DEFAULTS: Inputs = {
@@ -15,22 +16,7 @@ const DEFAULTS: Inputs = {
   seeds: [42, 43], paths: 50_000, sigma: 0.35, basis: 0.10, demand: 0.10, cap_premium_per_hour: 0.25,
 };
 
-const usd = (v: number, d = 0) => (v < 0 ? "−$" : "$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
-const signed = (v: number) => (v >= 0 ? "+" : "−") + usd(Math.abs(v));
-const pct = (v: number, d = 3) => (v * 100).toFixed(d) + "%";
-const num = (v: number, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d });
 const utc = (s: string | null) => (s ? s.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC") : "unknown");
-
-const C = { float: "#fb923c", swap: "#2dd4bf", cap: "#a78bfa", budget: "#f87171", grid: "#1e2936" };
-const GLOW: Record<string, string> = { public: "#60a5fa", assumption: "#fbbf24", simulated: "#2dd4bf" };
-
-function Card({ kind = "", children }: { kind?: string; children: ReactNode }) {
-  return (
-    <SpotlightCard className={`card ${kind}`} spotlightColor={GLOW[kind.split(" ")[0]] ?? "#94a3b8"} spotlightSize={320} intensity={0.1} borderGlow={0.5}>
-      {children}
-    </SpotlightCard>
-  );
-}
 
 function Reveal({ children }: { children: ReactNode }) {
   return <AnimatedContent className="section" distance={32} duration={0.7} threshold={0.05}>{children}</AnimatedContent>;
@@ -42,27 +28,6 @@ function Kpi({ label, to, decimals = 0, prefix = "", suffix = "", tone = "" }: {
       <span>{label}</span>
       <b><CountUp to={to} decimals={decimals} prefix={prefix} suffix={suffix} separator="," duration={1.2} /></b>
     </div>
-  );
-}
-
-function Tag({ kind }: { kind: "public" | "assumption" | "simulated" }) {
-  const label = { public: "Public data", assumption: "Assumption", simulated: "Simulated" }[kind];
-  return <span className={`tag tag-${kind}`}>{label}</span>;
-}
-
-function Field({ label, value, onChange, step = 1, min, max, prefix, suffix }: {
-  label: string; value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; prefix?: string; suffix?: string;
-}) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <div className="field-box">
-        {prefix && <em>{prefix}</em>}
-        <input type="number" value={Number.isFinite(value) ? value : ""} step={step} min={min} max={max}
-          onChange={(e) => onChange(e.target.valueAsNumber)} />
-        {suffix && <em>{suffix}</em>}
-      </div>
-    </label>
   );
 }
 
@@ -91,6 +56,9 @@ export default function App() {
   const [stress, setStress] = useState<Analysis | null>(null);
   const [stressBusy, setStressBusy] = useState(false);
   const [showOffers, setShowOffers] = useState(false);
+  const [tab, setTab] = useState<TabId>("budget");
+  // Plotly sizes hidden charts to zero; re-measure when the budget tab returns.
+  useEffect(() => { if (tab === "budget") window.dispatchEvent(new Event("resize")); }, [tab]);
 
   const loadSnap = useCallback((refresh = false) => {
     setSnapError("");
@@ -248,8 +216,14 @@ export default function App() {
         <div className="legend"><Tag kind="public" /><Tag kind="assumption" /><Tag kind="simulated" /></div>
       </header>
 
-      {error && <div className="banner bad">{error}</div>}
+      <nav className="tabs" role="tablist" aria-label="Views">
+        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
+      </nav>
 
+      {error && <div className="banner bad">{error}</div>}
+      {tab !== "budget" && <Labs tab={tab} inputs={pinned} result={result} />}
+
+      <div hidden={tab !== "budget"}>
       <Reveal>
         <h2><span>01</span> Confirm the exposure</h2>
         <div className="grid two">
@@ -459,6 +433,7 @@ export default function App() {
           </div>
         </Reveal>
       </>)}
+      </div>
       <footer>Scenario study, not a market valuation, a tradable quote or investment advice. Price data: GPU Rental Prices (CC BY 4.0) and Lambda list prices.</footer>
     </div>
   );
