@@ -31,5 +31,5 @@ export default function Plot({ data, layout, height = 320, onPointClick }: {
   }, [data, layout, height]);
 
   useEffect(() => () => { if (ref.current) Plotly.purge(ref.current); }, []);
-  return <div ref={ref} className="plot" />;
+  return <div ref={ref} className="plot" style={{ height }} />;
 }
