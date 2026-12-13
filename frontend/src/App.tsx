@@ -289,7 +289,7 @@ export default function App() {
               <Field label="Breach tolerance" value={+(draft.max_breach * 100).toFixed(4)} onChange={(v) => set("max_breach")(v / 100)} step={0.5} suffix="%" />
               <Field label="Start price override" value={draft.start_price ?? NaN} onChange={(v) => setDraft((d) => ({ ...d, start_price: Number.isFinite(v) ? v : null }))} step={0.01} prefix="$" />
             </div>
-            {startPrice && <p className="formula">Constant-price baseline: {num(draft.gpu_count)} GPUs × {num(draft.hours_per_month)} h × {draft.months} months = {num(planned)} GPU-hours × {usd(startPrice, 2)} = <b>{usd(planned * startPrice, 2)}</b></p>}
+            {startPrice && Number.isFinite(planned) && planned > 0 && <p className="formula">Constant-price baseline: {num(draft.gpu_count)} GPUs × {num(draft.hours_per_month)} h × {draft.months} months = {num(planned)} GPU-hours × {usd(startPrice, 2)} = <b>{usd(planned * startPrice, 2)}</b></p>}
             <button className="primary" disabled={busy} onClick={() => run(draft)}>{busy ? "Simulating…" : dirty ? "Run analysis" : "Re-run analysis"}</button>
             {dirty && <span className="hint">Inputs changed; results below still use the previous inputs.</span>}
           </Card>
@@ -349,23 +349,23 @@ export default function App() {
               <input type="range" min={0} max={100} step={result.candidate_ratios[1] - result.candidate_ratios[0]} value={ratio} onChange={(e) => setRatio(+e.target.value)} />
             </label>
             <div className="grid two">
-              <table className="compare">
+              <div className="scroll-x"><table className="compare">
                 <thead><tr><th>Seed {seed0}</th><th className="r" style={{ color: C.float }}>Floating</th><th className="r" style={{ color: C.swap }}>{ratio}% swap</th><th className="r" style={{ color: C.cap }}>Full annual cap</th></tr></thead>
                 <tbody>
                   {metricLabels.map((label, i) => <tr key={label}><td>{label}</td>{cols.map((c, j) => <td className={j === 1 ? "r swapcell" : "r"} key={j}>{c?.[i]}</td>)}</tr>)}
                   <tr className="delta"><td>Mean cost vs floating</td><td className="r">—</td><td className="r">{signed(hedged.mean_cost - floating.mean_cost)}</td><td className="r">{signed(cap.mean_cost - floating.mean_cost)}</td></tr>
                   <tr className="delta"><td>Worst 5% mean vs floating</td><td className="r">—</td><td className="r">{signed(hedged.cvar95 - floating.cvar95)}</td><td className="r">{signed(cap.cvar95 - floating.cvar95)}</td></tr>
                 </tbody>
-              </table>
+              </table></div>
               <div>
-                <table className="compare">
+                <div className="scroll-x"><table className="compare">
                   <thead><tr><th>Over budget at {ratio}%</th>{Object.keys(result.per_seed).map((s) => <th className="r" key={s}>Seed {s}</th>)}</tr></thead>
                   <tbody>
                     <tr><td>Breach rate</td>{Object.values(result.per_seed).map((r, i) => { const m = r.find((x) => x.ratio === ratio)!; return <td key={i} className={"r " + (m.breach_rate <= inputs.max_breach ? "ok" : "fail")}>{pct(m.breach_rate)}</td>; })}</tr>
                     <tr><td>Paths over budget</td>{Object.values(result.per_seed).map((r, i) => <td key={i} className="r">{num(r.find((x) => x.ratio === ratio)!.breaches)} / {num(inputs.max_breach * inputs.paths)} allowed</td>)}</tr>
                     <tr><td>95% sampling interval</td>{Object.values(result.per_seed).map((r, i) => { const m = r.find((x) => x.ratio === ratio)!; return <td key={i} className="r">{pct(m.breach_ci95[0], 2)} to {pct(m.breach_ci95[1], 2)}</td>; })}</tr>
                   </tbody>
-                </table>
+                </table></div>
                 <p className="note">The cap pays once at year end ({usd(cap.mean_payout)} mean payout, ± {usd(cap.mean_payout_se)} standard error), so interim invoices can still be high. Scenario swap rate from the simulated mean fixing: {usd(result.scenario_swap_rate[seed0].par_rate, 4)}; the {usd(inputs.strike, 2)} fixed rate is an assumed offer, not a dealer quote.</p>
               </div>
             </div>
@@ -417,7 +417,7 @@ export default function App() {
             </div>
             <button className="primary" disabled={stressBusy} onClick={runStress}>{stressBusy ? "Simulating…" : "Run stressed scenario"}</button>
             {stress && (<>
-              <table className="compare stress">
+              <div className="scroll-x"><table className="compare stress">
                 <thead><tr><th /><th className="r">Original</th><th className="r">Stressed</th></tr></thead>
                 <tbody>
                   <tr><td>Inputs</td><td className="r">hours {pct(inputs.demand, 0)}, spread {pct(inputs.basis, 0)}, volatility {pct(inputs.sigma, 0)}</td>
@@ -429,16 +429,16 @@ export default function App() {
                       <td className="r">{pct(stress.per_seed[seed0].find((m) => m.ratio === r)!.breach_rate)}</td></tr>))}
                   <tr><td>Unhedged worst 5% mean</td><td className="r">{usd(floating.cvar95)}</td><td className="r">{usd(stress.per_seed[seed0][0].cvar95)}</td></tr>
                 </tbody>
-              </table>
+              </table></div>
               {stress.selected_ratio === null && <div className="banner bad">No tested hedge meets your {pct(inputs.max_breach, 0)} limit. Your hours can vary more than the fixed contract covers. Compare a smaller committed workload with flexible capacity for peak demand.</div>}
             </>)}
             <h4>One change at a time, seed {seed0}</h4>
-            <table className="compare">
+            <div className="scroll-x"><table className="compare">
               <thead><tr><th>Scenario</th><th className="r">Breach at 90%</th><th className="r">First passing ratio</th><th>Interpretation</th></tr></thead>
               <tbody>{result.stress_tests.map((s) => (
                 <tr key={s.scenario}><td>{s.scenario}</td><td className="r">{s.breach_at_90 !== null ? pct(s.breach_at_90) : "n/a"}</td>
                   <td className={"r " + (s.first_passing_ratio === null ? "fail" : "")}>{s.first_passing_ratio !== null ? s.first_passing_ratio + "%" : "None"}</td><td>{s.interpretation}</td></tr>))}</tbody>
-            </table>
+            </table></div>
           </Card>
         </Reveal>
 
@@ -446,9 +446,9 @@ export default function App() {
           <h2><span>05</span> How the numbers were produced</h2>
           <div className="grid two">
             <Card kind="">
-              <table className="compare">
+              <div className="scroll-x"><table className="compare">
                 <tbody>{result.calculation_examples.map((e) => <tr key={e.label}><td>{e.label}</td><td>{e.formula}</td><td className="r">{Math.abs(e.value) > 1000 && !e.label.includes("hours") ? usd(e.value, 2) : num(e.value)}</td></tr>)}</tbody>
-              </table>
+              </table></div>
               <p className="note">Model {result.model_version} · snapshot {result.snapshot?.snapshot_id ?? "none"} · SHA-256 {result.snapshot?.sha256.slice(0, 16) ?? "n/a"}… · start price {usd(result.resolved_inputs.start_price, 2)}{result.scenario_mode ? " (user-entered scenario)" : ""}</p>
             </Card>
             <Card kind="assumption">
