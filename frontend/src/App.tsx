@@ -349,7 +349,7 @@ export default function App() {
               <input type="range" min={0} max={100} step={result.candidate_ratios[1] - result.candidate_ratios[0]} value={ratio} onChange={(e) => setRatio(+e.target.value)} />
             </label>
             <div className="grid two">
-              <div className="scroll-x"><table className="compare">
+              <div className="scroll-x" tabIndex={0}><table className="compare">
                 <thead><tr><th>Seed {seed0}</th><th className="r" style={{ color: C.float }}>Floating</th><th className="r" style={{ color: C.swap }}>{ratio}% swap</th><th className="r" style={{ color: C.cap }}>Full annual cap</th></tr></thead>
                 <tbody>
                   {metricLabels.map((label, i) => <tr key={label}><td>{label}</td>{cols.map((c, j) => <td className={j === 1 ? "r swapcell" : "r"} key={j}>{c?.[i]}</td>)}</tr>)}
@@ -358,7 +358,7 @@ export default function App() {
                 </tbody>
               </table></div>
               <div>
-                <div className="scroll-x"><table className="compare">
+                <div className="scroll-x" tabIndex={0}><table className="compare">
                   <thead><tr><th>Over budget at {ratio}%</th>{Object.keys(result.per_seed).map((s) => <th className="r" key={s}>Seed {s}</th>)}</tr></thead>
                   <tbody>
                     <tr><td>Breach rate</td>{Object.values(result.per_seed).map((r, i) => { const m = r.find((x) => x.ratio === ratio)!; return <td key={i} className={"r " + (m.breach_rate <= inputs.max_breach ? "ok" : "fail")}>{pct(m.breach_rate)}</td>; })}</tr>
@@ -389,7 +389,7 @@ export default function App() {
                 {ledger && (<>
                   <div className="card-head"><b>Seed {ledger.seed}, path {ledger.path}, {Math.round(ledger.hedge_ratio * 100)}% swap</b>
                     <button className="ghost" onClick={exportCsv}>Export CSV</button></div>
-                  <div className="scroll-x"><table className="ledger">
+                  <div className="scroll-x" tabIndex={0}><table className="ledger">
                     <thead><tr><th>Mo</th><th className="r">Planned h</th><th className="r">Billed h</th><th className="r">Index</th><th className="r">Provider</th><th className="r">Invoice</th><th className="r">Settlement</th><th className="r">Net cost</th></tr></thead>
                     <tbody>
                       {ledger.rows.map((r) => (
@@ -417,7 +417,7 @@ export default function App() {
             </div>
             <button className="primary" disabled={stressBusy} onClick={runStress}>{stressBusy ? "Simulating…" : "Run stressed scenario"}</button>
             {stress && (<>
-              <div className="scroll-x"><table className="compare stress">
+              <div className="scroll-x" tabIndex={0}><table className="compare stress">
                 <thead><tr><th /><th className="r">Original</th><th className="r">Stressed</th></tr></thead>
                 <tbody>
                   <tr><td>Inputs</td><td className="r">hours {pct(inputs.demand, 0)}, spread {pct(inputs.basis, 0)}, volatility {pct(inputs.sigma, 0)}</td>
@@ -433,7 +433,7 @@ export default function App() {
               {stress.selected_ratio === null && <div className="banner bad">No tested hedge meets your {pct(inputs.max_breach, 0)} limit. Your hours can vary more than the fixed contract covers. Compare a smaller committed workload with flexible capacity for peak demand.</div>}
             </>)}
             <h4>One change at a time, seed {seed0}</h4>
-            <div className="scroll-x"><table className="compare">
+            <div className="scroll-x" tabIndex={0}><table className="compare">
               <thead><tr><th>Scenario</th><th className="r">Breach at 90%</th><th className="r">First passing ratio</th><th>Interpretation</th></tr></thead>
               <tbody>{result.stress_tests.map((s) => (
                 <tr key={s.scenario}><td>{s.scenario}</td><td className="r">{s.breach_at_90 !== null ? pct(s.breach_at_90) : "n/a"}</td>
@@ -446,7 +446,7 @@ export default function App() {
           <h2><span>05</span> How the numbers were produced</h2>
           <div className="grid two">
             <Card kind="">
-              <div className="scroll-x"><table className="compare">
+              <div className="scroll-x" tabIndex={0}><table className="compare">
                 <tbody>{result.calculation_examples.map((e) => <tr key={e.label}><td>{e.label}</td><td>{e.formula}</td><td className="r">{Math.abs(e.value) > 1000 && !e.label.includes("hours") ? usd(e.value, 2) : num(e.value)}</td></tr>)}</tbody>
               </table></div>
               <p className="note">Model {result.model_version} · snapshot {result.snapshot?.snapshot_id ?? "none"} · SHA-256 {result.snapshot?.sha256.slice(0, 16) ?? "n/a"}… · start price {usd(result.resolved_inputs.start_price, 2)}{result.scenario_mode ? " (user-entered scenario)" : ""}</p>
