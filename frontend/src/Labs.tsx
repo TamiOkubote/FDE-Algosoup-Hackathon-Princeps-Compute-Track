@@ -8,6 +8,7 @@ import { C, Card, Field, Tag, num, pct, signed, usd } from "./ui";
 export const TABS = [
   { id: "budget", label: "Budget decision" },
   { id: "stress", label: "Reverse stress" },
+  { id: "site", label: "Site risk" },
   { id: "ops", label: "Telemetry twin" },
   { id: "options", label: "Options" },
   { id: "portfolio", label: "GPU mix" },
@@ -116,6 +117,79 @@ function Stress({ inputs }: Props) {
           {outage.data && !outage.error && <p className="formula">{num(outage.data.lost_hours)} lost GPU-hours: replacement {usd(outage.data.replacement_invoice, 2)} − credit {usd(outage.data.credit, 2)} = <b>{usd(outage.data.incremental_cost, 2)}</b> incremental cost. A price swap does not cover this.</p>}
         </Card>
       </div>
+    </>)}
+  </>);
+}
+
+// ---------- physical site risk ----------
+
+const SITE = { lat: 39.0168, lng: -77.4597, gpus: 64, downtime_share: 1, replacement_rate: 6.5, contract_rate: 4.59, credited: true };
+
+function Site() {
+  const [f, setF] = useState(SITE);
+  const [tick, setTick] = useState(0);
+  const live = useRef(false);
+  const { data, error, busy } = useLoad(JSON.stringify([f, tick]), () => {
+    const refresh = live.current;
+    live.current = false;
+    return valid(f) ? v2post("site", { ...f, refresh }) : Promise.reject(new Error("Enter every value."));
+  });
+  const s = (k: keyof typeof SITE, scale = 1) => (v: number) => setF({ ...f, [k]: v / scale });
+  const o = data?.outage;
+  return (<>
+    <h2><span>S1</span> Where the GPUs run</h2>
+    <div className="grid two">
+      <Card kind="public">
+        <div className="card-head"><Tag kind="public" /><span className="meta">{data ? `${data.source_name}, retrieved ${data.retrieved_at.replace("T", " ").replace("Z", " UTC")}` : "West Kite lookup"}</span></div>
+        <div className="fields">
+          <Field label="Latitude" value={f.lat} onChange={s("lat")} step={0.0001} />
+          <Field label="Longitude" value={f.lng} onChange={s("lng")} step={0.0001} />
+        </div>
+        <div className="actions">
+          <button className="ghost" disabled={busy} onClick={() => { live.current = true; setTick(tick + 1); }}>Fetch live from West Kite (about $0.01)</button>
+          {data && <span className={"pill " + (data.stale || data.refresh_failed ? "warnp" : "")}>{data.stale ? "Stale" : data.refresh_failed ? "Live lookup failed" : "Archived, hash verified"}</span>}
+        </div>
+        <Status busy={busy && !data} error={error} />
+        {data && !error && (<>
+          <Table><thead><tr><th>Reading</th><th>Value</th><th>Detail</th></tr></thead>
+            <tbody>{data.checks.map((c: any) => (<tr key={c.label}><td>{c.label}</td>
+              <td className={c.tone === "good" ? "ok" : c.tone === "bad" ? "fail" : ""}>{c.value ?? "n/a"}</td><td className="meta">{c.detail}</td></tr>))}</tbody></Table>
+          {data.missing.length > 0 && <p className="note">Missing, not zero: {data.missing.map((m: any) => `${m.field} (${m.reason})`).join(", ")}.</p>}
+          <p className="note">Lookup {data.site_id} · sha256 {data.sha256.slice(0, 12)} · sources: {data.sources.map((x: any) => x.publisher).join("; ")}.</p>
+        </>)}
+      </Card>
+      <Card kind="assumption">
+        <div className="card-head"><Tag kind="assumption" /><b>Grid outages turned into cost</b></div>
+        <div className="fields three">
+          <Field label="GPUs at the site" value={f.gpus} onChange={s("gpus")} min={1} />
+          <Field label="Outage hours lost" value={+(f.downtime_share * 100).toFixed(4)} onChange={s("downtime_share", 100)} step={10} min={0} max={100} suffix="%" />
+          <Field label="Replacement rate" value={f.replacement_rate} onChange={s("replacement_rate")} step={0.1} prefix="$" />
+          <Field label="Contract rate" value={f.contract_rate} onChange={s("contract_rate")} step={0.01} prefix="$" />
+        </div>
+        <label className="note"><input type="checkbox" checked={f.credited} onChange={(e) => setF({ ...f, credited: e.target.checked })} /> Original supplier credits the failed hours</label>
+        {data && !error && !o && <p className="warn">No grid outage record for this point; no cost is assumed.</p>}
+        {o && !error && (<>
+          <Table><thead><tr><th>{o.county}</th>{Object.keys(o.hours_by_year).map((y) => <th key={y} className="r">{y}</th>)}</tr></thead>
+            <tbody><tr><td>Hours without power per customer</td>{Object.entries(o.hours_by_year).map(([y, h]: any) => <td key={y} className={"r " + (y === o.worst_year ? "fail" : "")}>{h}</td>)}</tr></tbody></Table>
+          <div className="stat">
+            <Stat label="Expected yearly cost">{usd(o.expected.incremental_cost)}</Stat>
+            <Stat label={`Worst year (${o.worst_year})`}>{usd(o.worst.incremental_cost)}</Stat>
+            <Stat label="Lost GPU-hours, expected">{num(o.expected.lost_hours, 1)}</Stat>
+          </div>
+          <p className="formula">{num(f.gpus)} GPUs × {num(o.mean_hours, 3)} h average × {pct(f.downtime_share, 0)} lost = {num(o.expected.lost_hours, 1)} GPU-hours; replacement {usd(o.expected.replacement_invoice, 2)} − credit {usd(o.expected.credit, 2)}.</p>
+        </>)}
+      </Card>
+    </div>
+    {data && !error && (<>
+      <h2><span>S2</span> Limits on new capacity</h2>
+      <Card kind="public">
+        {data.moratoriums.length === 0 ? <p className="note">No data centre moratorium recorded here. West Kite lists researched actions only, so none recorded is not proof of none.</p> : (
+          <Table><thead><tr><th>Jurisdiction</th><th>Status</th><th>Scope</th><th>Checked</th></tr></thead>
+            <tbody>{data.moratoriums.map((m: any) => (<tr key={m.jurisdiction}><td>{m.source_url ? <a href={m.source_url} target="_blank" rel="noreferrer">{m.jurisdiction}</a> : m.jurisdiction}</td>
+              <td className={m.in_force ? "fail" : ""}>{m.in_force ? "In force" : m.status}</td><td className="meta">{m.scope}</td><td>{m.checked_on}</td></tr>))}</tbody></Table>)}
+        <Warns items={data.warnings} />
+        <Notes items={data.notes} />
+      </Card>
     </>)}
   </>);
 }
@@ -475,6 +549,7 @@ function History() {
 export default function Labs({ tab, ...p }: Props & { tab: TabId }) {
   switch (tab) {
     case "stress": return <Stress {...p} />;
+    case "site": return <Site />;
     case "ops": return <Ops />;
     case "options": return <Options {...p} />;
     case "portfolio": return <Portfolio />;

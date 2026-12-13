@@ -1,0 +1,2 @@
+# Archived data is hashed byte-for-byte; never convert its line endings.
+data/** -text
