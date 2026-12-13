@@ -103,7 +103,7 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
              f"{{seed{seed}.cap.premium}} premium and exceeds the budget in {{seed{seed}.cap.breach_rate}} of years; "
              f"the {show}% swap exceeds it in {{seed{seed}.swap{show}.breach_rate}}.")
         return {**out, **_render(t, m)}
-    if has("fail", "fails", "failed", "breach", "breaches", "exceed", "exceeds", "shortfall") or (has("why") and has("budget", "limit", "spend", "spending", "cost")):
+    if has("fail", "fails", "failed", "breach", "breaches", "exceed", "exceeds", "shortfall") or (has("why") and has("budget", "limit")):
         if run["selected_ratio"] is None:
             t = ("No hedge ratio meets the {inputs.max_breach} limit. The estimated budget rises to {reverse.min_budget}. "
                  "The gap is {reverse.extra_budget} even at {reverse.min_budget_ratio} coverage of planned hours. "
@@ -113,7 +113,7 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
                  f"exceed {{inputs.budget_usd}}; at {{run.selected_ratio}} the rate is {{seed{seed}.swap{show}.breach_rate}}, "
                  "inside the {inputs.max_breach} limit.")
         return {**out, **_render(t, m)}
-    if has("hedge", "ratio", "recommend", "recommended", "choose"):
+    if has("hedge", "ratio"):
         if run["selected_ratio"] is None:
             t = "No ratio passes in every seed, so none is recommended. The closest estimate needs a budget of {reverse.min_budget}."
         else:
