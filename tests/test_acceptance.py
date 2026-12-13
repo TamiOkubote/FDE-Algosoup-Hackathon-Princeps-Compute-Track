@@ -109,7 +109,7 @@ def test_api_base_case_selects_95():
     assert [s["first_passing_ratio"] for s in body["stress_tests"]] == [90, 100, None, None]
     assert [round(s["breach_at_90"], 5) for s in body["stress_tests"]] == [0.04992, 0.07556, 0.16236, 0.17042]
     assert client.post("/v1/analysis", json={}).json()["run_id"] == body["run_id"]
-    assert sum(body["histogram"]["swap"]["0"]) == 50_000
+    assert sum(body["histogram"]["swap"]["0"]) + body["histogram"]["beyond"]["swap"]["0"] == 50_000
 
 
 def test_api_infeasible_returns_null_with_reason():
