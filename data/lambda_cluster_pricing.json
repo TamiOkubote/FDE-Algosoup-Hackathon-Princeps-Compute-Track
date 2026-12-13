@@ -1,0 +1,14 @@
+{
+  "source_name": "Lambda 1-Click Clusters pricing",
+  "source_url": "https://lambda.com/pricing",
+  "retrieved_at": "2026-12-13T10:04:03Z",
+  "page_sha256": "b3eedecf8b0acf62484c3f4c7a18d267de73adb42bd4a95d89e04945d164c6bd",
+  "note": "Rows transcribed from the fetched page. List prices before tax; availability unverified.",
+  "unit": "gpu-hour",
+  "rows": [
+    {"plan": "NVIDIA H100", "duration": "2 weeks - 1 year", "gpu_count": "16", "usd_per_gpu_hour": 6.16},
+    {"plan": "NVIDIA H100", "duration": "2 weeks - 1 year", "gpu_count": "64", "usd_per_gpu_hour": 5.85},
+    {"plan": "NVIDIA H100", "duration": "2 weeks - 1 year", "gpu_count": "256", "usd_per_gpu_hour": 5.54},
+    {"plan": "NVIDIA H100", "duration": "1 year+", "gpu_count": "16+", "usd_per_gpu_hour": null}
+  ]
+}
