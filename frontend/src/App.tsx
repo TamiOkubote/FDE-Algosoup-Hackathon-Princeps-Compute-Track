@@ -207,6 +207,13 @@ export default function App() {
   const cols = [column(floating, "$0"), column(hedged, "$0 assumed"), column(cap, cap ? usd(cap.premium) : "")];
 
   const content = useRef<HTMLElement>(null);
+  // The tab row scrolls sideways on narrow screens; keep the focused or active tab fully inside it.
+  const showTab = (e: { currentTarget: HTMLElement }) => {
+    const b = e.currentTarget, nav = b.parentElement!;
+    const left = b.offsetLeft - nav.offsetLeft;
+    if (left < nav.scrollLeft) nav.scrollLeft = left;
+    else if (left + b.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = left + b.offsetWidth - nav.clientWidth;
+  };
   // A view opened from further down the page starts at its first section, just under the sticky bar.
   const openTab = (id: typeof tab) => {
     setTab(id);
@@ -221,7 +228,7 @@ export default function App() {
       <div className="topbar">
         <a className="brand" href="/" aria-label="ComputeShield" onClick={(e) => { e.preventDefault(); setTab("budget"); jumpTo(0); }}><i aria-hidden="true" />ComputeShield</a>
         <nav className="tabs" role="tablist" aria-label="Views">
-          {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => openTab(t.id)}>{t.label}</button>)}
+          {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={(e) => { showTab(e); openTab(t.id); }} onFocus={showTab}>{t.label}</button>)}
         </nav>
         <a className="cta" href="https://gpurentalprices.com/data" target="_blank" rel="noreferrer">Price data <span aria-hidden="true">↗</span></a>
       </div>

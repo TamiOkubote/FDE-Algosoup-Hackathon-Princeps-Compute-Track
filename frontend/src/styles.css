@@ -1,5 +1,7 @@
 :root { --ink: #f2e3e0; --mute: #c69b91; --line: rgba(242, 227, 224, .16); --bg: #0c0302; --surface: rgba(26, 8, 5, .62); --inset: rgba(12, 3, 2, .55); --pub: #f2e3e0; --asm: #f5c26b; --sim: #ff5a2b; --bad: #ff6b5e; --good: #8fd6a4; color-scheme: dark; }
 * { box-sizing: border-box; }
+/* Keeps keyboard-focused fields clear of the sticky bar. */
+html { scroll-padding-top: 110px; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.5 "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
 /* Fixed glow and grain behind everything, drawn in CSS only. */
 body::before { content: ""; position: fixed; inset: 0; z-index: -2; pointer-events: none;
@@ -35,11 +37,13 @@ h4 { margin: 16px 0 4px; font-size: 13px; font-weight: 600; }
 @media (max-width: 900px) { .grid.two, .grid.three { grid-template-columns: minmax(0, 1fr); }  }
 .card { background: var(--surface); border-radius: 0; padding: 20px 22px; border: 1px solid var(--line); box-shadow: none; min-width: 0; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 /* Corner brackets: eight short strokes painted as backgrounds, so no extra markup is needed. */
-.card::after, .kpi::after { content: ""; position: absolute; inset: 0; pointer-events: none; --c: var(--ink); --l: 9px;
-  background: linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 1px, linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--l), linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 1px, linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--l), linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 1px, linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--l), linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 1px, linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--l); background-repeat: no-repeat; }
-.card.assumption::after { --c: var(--asm); }
-.card.simulated::after { --c: var(--sim); }
-.card.offers { margin-top: 16px; max-height: 520px; overflow: auto; }
+.card, .kpi { --c: var(--ink); --l: 9px; --brackets: linear-gradient(var(--c), var(--c)) 0 0 / var(--l) 1px, linear-gradient(var(--c), var(--c)) 0 0 / 1px var(--l), linear-gradient(var(--c), var(--c)) 100% 0 / var(--l) 1px, linear-gradient(var(--c), var(--c)) 100% 0 / 1px var(--l), linear-gradient(var(--c), var(--c)) 0 100% / var(--l) 1px, linear-gradient(var(--c), var(--c)) 0 100% / 1px var(--l), linear-gradient(var(--c), var(--c)) 100% 100% / var(--l) 1px, linear-gradient(var(--c), var(--c)) 100% 100% / 1px var(--l); }
+.card::after, .kpi::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: var(--brackets); background-repeat: no-repeat; }
+.card.assumption { --c: var(--asm); }
+.card.simulated { --c: var(--sim); }
+.card.offers { margin-top: 16px; max-height: 520px; overflow: auto; background: var(--brackets), var(--surface); background-repeat: no-repeat; }
+/* The offers card scrolls, so its brackets sit on the box itself rather than on a child that would scroll away. */
+.card.offers::after { display: none; }
 .card .spotlight-card__border, .card .spotlight-card__edge { z-index: 0; }
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
 .meta { color: var(--mute); font-size: 12px; }
