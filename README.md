@@ -42,6 +42,18 @@ Tests: `.venv/bin/python -m pytest`
 | `POST /v1/analysis` | Ratio scan per seed, cap comparison, selected ratio or `null` with a reason, stress table, histogram, path sample, warnings. All fields are optional and default to the worked example. |
 | `POST /v1/ledger`, `POST /v1/ledger.csv` | Monthly ledger for one path. |
 
+ComputeShield 2.0 adds the routes below. Each has its own tab in the UI; Maya's budget decision stays the first screen.
+
+| Route | Purpose |
+| --- | --- |
+| `POST /v2/reverse`, `POST /v2/outage` | Maximum affordable price per hedge ratio, lowest budget estimate, room to negotiate the fixed rate, five combined-shock scenarios, outage cost. |
+| `POST /v2/contracts`, `POST /v2/telemetry`, `POST /v2/telemetry/replay`, `POST /v2/contracts/{id}/release`, `GET /v2/twin/{id}`, `WS /v2/stream` | Telemetry twin: duplicate-safe event store, stale-feed flag, reserved/available/busy/unknown hours, take-or-pay or flexible billing, and a hedge resize proposal pushed over the WebSocket with run ID and source time. State is in memory and the demo events are a declared synthetic replay. |
+| `POST /v2/options` | Modelled call payout by strike and averaging period, plus finite-difference delta, gamma, vega, rho and theta with an instability flag. |
+| `POST /v2/portfolio` | Cheapest GPU mix for a workload (linear programme, mean cost plus a CVaR penalty); reports missing units when capacity is short. |
+| `POST /v2/lender` | Operator DSCR, covenant headroom, minimum hedge, loan-to-value, counterparty loss at an assumed recovery, concentration by parent. |
+| `POST /v2/analyst` | Read-only answers about a stored run from fixed templates (no language model); every figure carries a metric ID. |
+| `GET /v2/forecast`, `GET /v2/replay` | Seven-day walk-forward forecast (last price, ridge, boosted stumps), regime label, and a weekly counterfactual replay of floating, swap, adaptive and cap strategies on the archived H100 panel. |
+
 ```json
 { "gpu_count": 64, "hours_per_month": 730, "months": 12, "budget_usd": 2850000,
   "strike": 4.75, "max_breach": 0.05, "seeds": [42, 43], "paths": 50000,
@@ -61,10 +73,14 @@ Tests: `.venv/bin/python -m pytest`
 - `computeshield/contracts.py`: request schema, swap, cap and par-rate arithmetic.
 - `computeshield/simulation.py`: path generation, ratio scan, tail metrics, ledger.
 - `computeshield/service.py`: FastAPI routes; serves `frontend/dist` when built.
+- `computeshield/v2.py`: the 2.0 routes, backed by `reverse.py`, `telemetry.py`, `options.py`, `portfolio.py`, `credit.py`, `analyst.py` and `forecast.py`.
+- `data/history/h100_panel.csv`: 90 daily H100 composites (3 September to 12 December 2026) rebuilt by `scripts/build_history.py` from the [GPU Rental Prices snapshot mirror](https://github.com/adriannutiu/gpu-rental-prices) (CC BY 4.0). Missing days are left missing.
 - `frontend/`: React, TypeScript and Plotly decision screen. UI components in `frontend/src/reactbits/` are copied from [React Bits](https://reactbits.dev) (MIT + Commons Clause); animations use [GSAP](https://github.com/greensock/GSAP).
-- `tests/test_acceptance.py`: the proposal's acceptance tests and worked tables.
+- `tests/test_acceptance.py`: the proposal's acceptance tests and worked tables. `tests/test_v2.py` pins the 2.0 document's figures.
 - `docs/`: screenshot.
 
 ## Limits
 
-This is a scenario study. The workload, budget, fixed rate, cap premium and all stochastic parameters are assumptions, not fitted values. The $4.75 rate and $0.25 premium are not dealer quotes. Tax, financing, collateral, margin, transaction costs, counterparty default and delivery interruptions are excluded. The Lambda cluster reservation rows in `data/lambda_cluster_pricing.json` were transcribed from https://lambda.com/pricing on 13 December 2026. Not built: live execution, onchain settlement, multi-GPU portfolios.
+This is a scenario study. The workload, budget, fixed rate, cap premium and all stochastic parameters are assumptions, not fitted values. The $4.75 rate and $0.25 premium are not dealer quotes. Tax, financing, collateral, margin, transaction costs, counterparty default and delivery interruptions are excluded. The Lambda cluster reservation rows in `data/lambda_cluster_pricing.json` were transcribed from https://lambda.com/pricing on 13 December 2026. Not built: live execution, onchain settlement.
+
+The 2.0 views have their own limits. The public price history covers 90 days, so the forecast and replay are a short-horizon experiment with about five independent weekly windows, and replay strikes and fees are counterfactual because no historical hedge quotes exist. Telemetry is a synthetic replay; no DCGM adapter is included. Option values are scenario estimates under the stated model, not market prices. Portfolio throughput and volatility, and every lender input, are user-entered examples. The regime label uses prices and provider dispersion only, and no hidden Markov model is fitted.

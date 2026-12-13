@@ -10,6 +10,7 @@ from pathlib import Path
 
 import numpy as np
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.encoders import jsonable_encoder as jsonable
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from fastapi.staticfiles import StaticFiles
@@ -107,7 +108,7 @@ def analysis(req: AnalysisRequest):
         margin = [row for row in rows if abs(row["breach_rate"] - req.max_breach) <= 1.96 * row["breach_se"]]
         for row in margin:
             warnings.append(f"Seed {seed}: the {row['ratio']}% hedge is within sampling noise of the limit "
-                            f"({row['breaches']:,} breaches against {req.max_breach * req.paths:,.0f} allowed).")
+                            f"({row['breaches']:,} breaches against {int(req.max_breach * req.paths + 1e-9):,} allowed).")
 
     first_seed = req.seeds[0]
     base = _paths(r, first_seed)
@@ -214,6 +215,10 @@ def path_ledger_csv(req: LedgerRequest):
     return PlainTextResponse(buf.getvalue(), media_type="text/csv", headers={
         "Content-Disposition": f'attachment; filename="ledger-seed{req.seed}-path{req.path}.csv"'})
 
+
+from . import v2  # noqa: E402  (v2 uses the helpers above)
+
+app.include_router(v2.router)
 
 _dist = Path(__file__).resolve().parent.parent / "frontend" / "dist"
 if _dist.exists():
