@@ -121,3 +121,5 @@ footer { margin: 44px -24px 0; padding: 18px 24px 0; border-top: 1px solid var(-
 
 select { background: var(--inset); color: inherit; border: 1px solid var(--line); font: inherit; padding: 5px 8px; }
 ::selection { background: #f33809; color: #fff; }
+/* Tall enough that a short or still-loading view can sit at the top of the window. */
+.view { min-height: 100vh; }

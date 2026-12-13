@@ -206,7 +206,7 @@ export default function App() {
   const metricLabels = ["Mean annual cost", "Worst 5% mean", "Over budget", "Upfront premium"];
   const cols = [column(floating, "$0"), column(hedged, "$0 assumed"), column(cap, cap ? usd(cap.premium) : "")];
 
-  const content = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLElement>(null);
   // A view opened from further down the page starts at its first section, just under the sticky bar.
   const openTab = (id: typeof tab) => {
     setTab(id);
@@ -235,7 +235,7 @@ export default function App() {
         <div className="legend"><Tag kind="public" /><Tag kind="assumption" /><Tag kind="simulated" /></div>
       </header>
 
-      <div ref={content} />
+      <main className="view" ref={content}>
       {error && <div className="banner bad">{error}</div>}
       {tab !== "budget" && <Labs tab={tab} inputs={pinned} result={result} />}
 
@@ -450,6 +450,7 @@ export default function App() {
         </Reveal>
       </>)}
       </div>
+      </main>
       <footer>Scenario study, not a market valuation, a tradable quote or investment advice. Price data: GPU Rental Prices (CC BY 4.0) and Lambda list prices.</footer>
     </div>
   );
