@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { gsap } from "gsap";
+import { useGSAP } from "@gsap/react";
+import AnimatedContent from "./reactbits/AnimatedContent";
+import CountUp from "./reactbits/CountUp";
+import DotGrid from "./reactbits/DotGrid";
+import ShinyText from "./reactbits/ShinyText";
+import SplitText from "./reactbits/SplitText";
+import SpotlightCard from "./reactbits/SpotlightCard";
 import Plot from "./Plot";
 import { Analysis, Inputs, Ledger, Metrics, Snapshot, getLedger, getLedgerCsv, getSnapshot, runAnalysis } from "./api";
 
@@ -13,7 +21,29 @@ const pct = (v: number, d = 3) => (v * 100).toFixed(d) + "%";
 const num = (v: number, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d });
 const utc = (s: string | null) => (s ? s.replace("T", " ").replace(/(\.\d+)?Z$/, " UTC") : "unknown");
 
-const C = { float: "#c2410c", swap: "#0f766e", cap: "#6d28d9", budget: "#b91c1c", grid: "#e3e8ee" };
+const C = { float: "#fb923c", swap: "#2dd4bf", cap: "#a78bfa", budget: "#f87171", grid: "#1e2936" };
+const GLOW: Record<string, string> = { public: "#60a5fa", assumption: "#fbbf24", simulated: "#2dd4bf" };
+
+function Card({ kind = "", children }: { kind?: string; children: ReactNode }) {
+  return (
+    <SpotlightCard className={`card ${kind}`} spotlightColor={GLOW[kind.split(" ")[0]] ?? "#94a3b8"} spotlightSize={320} intensity={0.1} borderGlow={0.5}>
+      {children}
+    </SpotlightCard>
+  );
+}
+
+function Reveal({ children }: { children: ReactNode }) {
+  return <AnimatedContent className="section" distance={32} duration={0.7} threshold={0.05}>{children}</AnimatedContent>;
+}
+
+function Kpi({ label, to, decimals = 0, prefix = "", suffix = "", tone = "" }: { label: string; to: number; decimals?: number; prefix?: string; suffix?: string; tone?: string }) {
+  return (
+    <div className={`kpi ${tone}`}>
+      <span>{label}</span>
+      <b><CountUp to={to} decimals={decimals} prefix={prefix} suffix={suffix} separator="," duration={1.2} /></b>
+    </div>
+  );
+}
 
 function Tag({ kind }: { kind: "public" | "assumption" | "simulated" }) {
   const label = { public: "Public data", assumption: "Assumption", simulated: "Simulated" }[kind];
@@ -115,6 +145,25 @@ export default function App() {
     setStressBusy(false);
   };
 
+  const page = useRef<HTMLDivElement>(null);
+  const motion = (run: () => void) => {
+    const mm = gsap.matchMedia();
+    mm.add("(prefers-reduced-motion: no-preference)", run);
+    return () => mm.revert();
+  };
+  useGSAP(() => motion(() => {
+    gsap.fromTo(".banner.verdict", { opacity: 0, y: -10, scale: 0.985 }, { opacity: 1, y: 0, scale: 1, duration: 0.5, ease: "power3.out" });
+  }), { scope: page, dependencies: [result?.run_id] });
+  useGSAP(() => motion(() => {
+    gsap.fromTo(".swapcell", { opacity: 0.25, y: 5 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.03, ease: "power2.out", overwrite: true });
+  }), { scope: page, dependencies: [ratio] });
+  useGSAP(() => motion(() => {
+    gsap.fromTo(".ledger tbody tr", { opacity: 0, x: -14 }, { opacity: 1, x: 0, duration: 0.35, stagger: 0.025, ease: "power2.out", overwrite: true });
+  }), { scope: page, dependencies: [ledger?.path, ledger?.hedge_ratio] });
+  useGSAP(() => motion(() => {
+    gsap.fromTo(".stress tbody tr", { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: 0.4, stagger: 0.05, ease: "power2.out" });
+  }), { scope: page, dependencies: [stress?.run_id] });
+
   const histogram = useMemo(() => {
     if (!result) return null;
     const h = result.histogram;
@@ -143,7 +192,7 @@ export default function App() {
     const limit = result.resolved_inputs.max_breach;
     const data: Plotly.Data[] = Object.entries(result.per_seed).map(([seed, r], i) => ({
       type: "scatter", mode: "lines+markers", name: `Seed ${seed}`, x: r.map((m) => m.ratio as number), y: r.map((m) => m.breach_rate),
-      line: { color: i ? "#64748b" : C.swap, dash: i ? "dot" : "solid" }, marker: { size: 5 },
+      line: { color: i ? "#94a3b8" : C.swap, dash: i ? "dot" : "solid" }, marker: { size: 5 },
       customdata: r.map((m) => m.breaches), hovertemplate: "%{x}% hedged<br>%{y:.3%} over budget<br>%{customdata:,} paths<extra>Seed " + seed + "</extra>",
     }));
     return {
@@ -153,7 +202,7 @@ export default function App() {
         yaxis: { title: { text: "Years over budget" }, tickformat: ".0%", rangemode: "tozero", gridcolor: C.grid },
         shapes: [
           { type: "line", x0: 0, x1: 100, y0: limit, y1: limit, line: { color: C.budget, width: 1.5, dash: "dash" } },
-          { type: "line", x0: ratio, x1: ratio, y0: 0, y1: 1, yref: "paper", line: { color: "#1c2733", width: 1 } },
+          { type: "line", x0: ratio, x1: ratio, y0: 0, y1: 1, yref: "paper", line: { color: "#e6edf3", width: 1 } },
         ],
         annotations: [{ x: 0, y: limit, text: `${pct(limit, 0)} tolerance`, showarrow: false, xanchor: "left", yshift: 9, font: { color: C.budget } }],
       } as Partial<Plotly.Layout>,
@@ -188,11 +237,12 @@ export default function App() {
   const cols = [column(floating, "$0"), column(hedged, "$0 assumed"), column(cap, cap ? usd(cap.premium) : "")];
 
   return (
-    <div className="page">
+    <div className="page" ref={page}>
       <header>
+        <div className="hero-bg" aria-hidden="true"><DotGrid dotSize={3} gap={22} baseColor="#1a2532" activeColor="#2dd4bf" proximity={130} glow={0.4} fade={0.6} clickShock={false} /></div>
         <div>
-          <p className="eyebrow">PRINCEPS × Algosoup · Challenge 2 · Research prototype</p>
-          <h1>ComputeShield</h1>
+          <p className="eyebrow"><ShinyText text="PRINCEPS × Algosoup · Challenge 2 · Research prototype" color="#7d8b9b" shineColor="#e6edf3" speed={3} /></p>
+          <SplitText tag="h1" text="ComputeShield" textAlign="left" trigger="load" delay={45} duration={0.9} />
           <p className="lede">Maya, finance lead at an AI company, uses this to decide how much of next year's GPU bill to fix so that annual spend stays under budget in at least {pct(1 - draft.max_breach, 0)} of modelled years.</p>
         </div>
         <div className="legend"><Tag kind="public" /><Tag kind="assumption" /><Tag kind="simulated" /></div>
@@ -200,15 +250,15 @@ export default function App() {
 
       {error && <div className="banner bad">{error}</div>}
 
-      <section>
+      <Reveal>
         <h2><span>01</span> Confirm the exposure</h2>
         <div className="grid two">
-          <div className="card public">
+          <Card kind="public">
             <div className="card-head"><Tag kind="public" />
               <button className="ghost" onClick={() => loadSnap(true)}>Refresh from source</button></div>
             {snapError && <p className="warn">{snapError}</p>}
             {snap && quote && (<>
-              <p className="big">{usd(quote.usd_per_gpu_hour, 2)} <small>per GPU-hour</small>{snap.stale && <span className="badge">Stale</span>}</p>
+              <p className="big"><CountUp to={quote.usd_per_gpu_hour} decimals={2} prefix="$" duration={1.2} /> <small>per GPU-hour</small>{snap.stale && <span className="badge">Stale</span>}</p>
               <p className="quote-name">{quote.provider} · {quote.instance} · {quote.kind}, quoted per {quote.quoted_unit}</p>
               <p className="formula">Already per GPU-hour, so it is not divided again. One {snap.node_gpus}-GPU node = {snap.node_gpus} × {usd(quote.usd_per_gpu_hour, 2)} = {usd(snap.node_hour_price!, 2)} per node-hour before tax.</p>
               <dl>
@@ -225,9 +275,9 @@ export default function App() {
               <button className="link" onClick={() => setShowOffers(!showOffers)}>{showOffers ? "Hide" : "Show"} {snap.comparables.length} H100 offers and Lambda reservations</button>
             </>)}
             {snap && !quote && <p className="warn">No eligible quote survives. Automatic pricing is suppressed; enter a start price to run a labelled scenario.</p>}
-          </div>
+          </Card>
 
-          <div className="card assumption">
+          <Card kind="assumption">
             <div className="card-head"><Tag kind="assumption" /></div>
             <div className="fields">
               <Field label="GPUs" value={draft.gpu_count} onChange={set("gpu_count")} min={1} />
@@ -242,11 +292,11 @@ export default function App() {
             {startPrice && <p className="formula">Constant-price baseline: {num(draft.gpu_count)} GPUs × {num(draft.hours_per_month)} h × {draft.months} months = {num(planned)} GPU-hours × {usd(startPrice, 2)} = <b>{usd(planned * startPrice, 2)}</b></p>}
             <button className="primary" disabled={busy} onClick={() => run(draft)}>{busy ? "Simulating…" : dirty ? "Run analysis" : "Re-run analysis"}</button>
             {dirty && <span className="hint">Inputs changed; results below still use the previous inputs.</span>}
-          </div>
+          </Card>
         </div>
 
         {showOffers && snap && (
-          <div className="card public offers">
+          <Card kind="public offers">
             <table>
               <thead><tr><th>Provider</th><th>Variant</th><th>Type</th><th>Instance</th><th>Stock</th><th className="r">USD / GPU-h</th></tr></thead>
               <tbody>{snap.comparables.map((o, i) => (
@@ -264,27 +314,34 @@ export default function App() {
               <p className="note"><a href={snap.reservations.source_url} target="_blank" rel="noreferrer">{snap.reservations.source_name}</a>, retrieved {utc(snap.reservations.retrieved_at)}. {snap.reservations.note} A 2-week to 1-year band gives no distinct monthly maturities, so no forward curve is built from it.</p>
             </>)}
             <p className="note">{snap.composite.rule}</p>
-          </div>
+          </Card>
         )}
-      </section>
+      </Reveal>
 
       {result && floating && hedged && cap && (<>
-        <section>
+        <Reveal>
           <h2><span>02</span> Compare strategies</h2>
           {result.selected_ratio !== null ? (
-            <div className="banner good">
+            <div className="banner good verdict">
               <b>Fix {result.selected_ratio}% of planned hours.</b> It is the smallest hedge that keeps breaches at or under {pct(inputs.max_breach, 0)} in every seed
               ({Object.entries(result.per_seed).map(([s, r]) => `seed ${s}: ${pct(r.find((m) => m.ratio === result.selected_ratio)!.breach_rate)}`).join(", ")}).
               That fixes {num(result.selected_ratio / 100 * result.planned_hours)} GPU-hours at {usd(inputs.strike, 2)}.
             </div>
           ) : (
-            <div className="banner bad">
+            <div className="banner bad verdict">
               <b>No tested hedge meets your {pct(inputs.max_breach, 0)} limit.</b> The closest is {result.selection.closest_ratio}% at {pct(result.selection.closest_breach_rate!)}, {(result.selection.gap! * 100).toFixed(3)} points over.
               Compare a smaller committed workload with flexible capacity for peak demand, a provider-specific reference or a higher budget.
             </div>
           )}
 
-          <div className="card simulated">
+          <div className="kpis">
+            <Kpi label={`Over budget, floating (seed ${seed0})`} to={floating.breach_rate * 100} decimals={3} suffix="%" tone="bad" />
+            <Kpi label={`Over budget, ${ratio}% swap`} to={hedged.breach_rate * 100} decimals={3} suffix="%" tone={hedged.breach_rate <= inputs.max_breach ? "good" : "bad"} />
+            <Kpi label="Worst 5% mean removed by the swap" to={Math.round(floating.cvar95 - hedged.cvar95)} prefix="$" />
+            <Kpi label="Mean cost added by the swap" to={Math.round(hedged.mean_cost - floating.mean_cost)} prefix="$" />
+          </div>
+
+          <Card kind="simulated">
             <div className="card-head"><Tag kind="simulated" />
               <span className="meta">Seed {seed0} · {num(inputs.paths)} paths · same paths for every strategy · run {result.run_id}</span></div>
             <label className="slider wide">
@@ -295,7 +352,7 @@ export default function App() {
               <table className="compare">
                 <thead><tr><th>Seed {seed0}</th><th className="r" style={{ color: C.float }}>Floating</th><th className="r" style={{ color: C.swap }}>{ratio}% swap</th><th className="r" style={{ color: C.cap }}>Full annual cap</th></tr></thead>
                 <tbody>
-                  {metricLabels.map((label, i) => <tr key={label}><td>{label}</td>{cols.map((c, j) => <td className="r" key={j}>{c?.[i]}</td>)}</tr>)}
+                  {metricLabels.map((label, i) => <tr key={label}><td>{label}</td>{cols.map((c, j) => <td className={j === 1 ? "r swapcell" : "r"} key={j}>{c?.[i]}</td>)}</tr>)}
                   <tr className="delta"><td>Mean cost vs floating</td><td className="r">—</td><td className="r">{signed(hedged.mean_cost - floating.mean_cost)}</td><td className="r">{signed(cap.mean_cost - floating.mean_cost)}</td></tr>
                   <tr className="delta"><td>Worst 5% mean vs floating</td><td className="r">—</td><td className="r">{signed(hedged.cvar95 - floating.cvar95)}</td><td className="r">{signed(cap.cvar95 - floating.cvar95)}</td></tr>
                 </tbody>
@@ -318,12 +375,12 @@ export default function App() {
               <div><h4>Breach frequency by hedge ratio</h4>{breachCurve && <Plot data={breachCurve.data} layout={breachCurve.layout} />}</div>
             </div>
             {result.warnings.filter((w) => !snap?.warnings.includes(w)).map((w) => <p className="warn" key={w}>{w}</p>)}
-          </div>
-        </section>
+          </Card>
+        </Reveal>
 
-        <section>
+        <Reveal>
           <h2><span>03</span> Explain one outcome</h2>
-          <div className="card simulated">
+          <Card kind="simulated">
             <div className="card-head"><Tag kind="simulated" /><span className="meta">Click any point to open that path's monthly ledger under the {ratio}% swap, whichever series the point belongs to. Dashed line is the budget per planned GPU-hour.</span></div>
             <div className="grid two">
               <div>{scatter && <Plot data={scatter.data} layout={scatter.layout} height={360} onPointClick={(p) => openPath(p as number)} />}</div>
@@ -346,12 +403,12 @@ export default function App() {
                 </>)}
               </div>
             </div>
-          </div>
-        </section>
+          </Card>
+        </Reveal>
 
-        <section>
+        <Reveal>
           <h2><span>04</span> Explore a failure</h2>
-          <div className="card simulated">
+          <Card kind="simulated">
             <div className="card-head"><Tag kind="simulated" /><span className="meta">Change one assumption and re-run on the same random draws. The original result stays in its own column.</span></div>
             <div className="grid three">
               <Slider label="Dispersion in billed hours" value={stressDraft.demand} min={0.10} max={0.25} step={0.01} base={inputs.demand} onChange={(v) => setStressDraft((s) => ({ ...s, demand: v }))} />
@@ -382,25 +439,25 @@ export default function App() {
                 <tr key={s.scenario}><td>{s.scenario}</td><td className="r">{s.breach_at_90 !== null ? pct(s.breach_at_90) : "n/a"}</td>
                   <td className={"r " + (s.first_passing_ratio === null ? "fail" : "")}>{s.first_passing_ratio !== null ? s.first_passing_ratio + "%" : "None"}</td><td>{s.interpretation}</td></tr>))}</tbody>
             </table>
-          </div>
-        </section>
+          </Card>
+        </Reveal>
 
-        <section>
+        <Reveal>
           <h2><span>05</span> How the numbers were produced</h2>
           <div className="grid two">
-            <div className="card">
+            <Card kind="">
               <table className="compare">
                 <tbody>{result.calculation_examples.map((e) => <tr key={e.label}><td>{e.label}</td><td>{e.formula}</td><td className="r">{Math.abs(e.value) > 1000 && !e.label.includes("hours") ? usd(e.value, 2) : num(e.value)}</td></tr>)}</tbody>
               </table>
               <p className="note">Model {result.model_version} · snapshot {result.snapshot?.snapshot_id ?? "none"} · SHA-256 {result.snapshot?.sha256.slice(0, 16) ?? "n/a"}… · start price {usd(result.resolved_inputs.start_price, 2)}{result.scenario_mode ? " (user-entered scenario)" : ""}</p>
-            </div>
-            <div className="card assumption">
+            </Card>
+            <Card kind="assumption">
               <div className="card-head"><Tag kind="assumption" /></div>
               <p className="formula">Reference price: mean-reverting log price, reversion {result.resolved_inputs.kappa}/yr, long-run median {usd(result.resolved_inputs.long_run_price, 2)}, volatility {pct(inputs.sigma, 0)}. Provider price = index × lognormal spread ({pct(inputs.basis, 0)}). Billed hours = plan × clip(1 + {pct(inputs.demand, 0)} × Z, 0.5, 1.5).</p>
               <ul>{result.assumptions.map((a) => <li key={a}>{a}</li>)}</ul>
-            </div>
+            </Card>
           </div>
-        </section>
+        </Reveal>
       </>)}
       <footer>Scenario study, not a market valuation, a tradable quote or investment advice. Price data: GPU Rental Prices (CC BY 4.0) and Lambda list prices.</footer>
     </div>

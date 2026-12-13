@@ -61,7 +61,7 @@ Tests: `.venv/bin/python -m pytest`
 - `computeshield/contracts.py`: request schema, swap, cap and par-rate arithmetic.
 - `computeshield/simulation.py`: path generation, ratio scan, tail metrics, ledger.
 - `computeshield/service.py`: FastAPI routes; serves `frontend/dist` when built.
-- `frontend/`: React, TypeScript and Plotly decision screen.
+- `frontend/`: React, TypeScript and Plotly decision screen. UI components in `frontend/src/reactbits/` are copied from [React Bits](https://reactbits.dev) (MIT + Commons Clause); animations use [GSAP](https://github.com/greensock/GSAP).
 - `tests/test_acceptance.py`: the proposal's acceptance tests and worked tables.
 - `docs/`: screenshot.
 
