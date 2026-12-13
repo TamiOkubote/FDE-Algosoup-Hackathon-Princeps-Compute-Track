@@ -4,6 +4,12 @@ Hedging the cost of GPU capacity. Built for PRINCEPS x Algosoup, Compute Track, 
 
 **Who uses it:** Maya, the finance lead of an AI company, uses ComputeShield to decide how much of next year's GPU bill to fix with a cash-settled swap so that annual spend stays under budget in at least 95% of modelled years.
 
+## Demo
+
+A 2.5-minute captioned walkthrough of all eight views. Click the preview for the full 1080p video ([docs/demo.mp4](docs/demo.mp4)).
+
+[![ComputeShield demo walkthrough](docs/demo.gif)](docs/demo.mp4)
+
 ![ComputeShield decision screen](docs/screenshot.png)
 
 ## What it shows
