@@ -247,7 +247,7 @@ function Options({ inputs }: Props) {
           <label className="field"><span>Averaging period</span><select className="cellin" value={tenor} onChange={(e) => setTenor(+e.target.value)}>
             {tenors.map((t) => <option key={t} value={t}>{t} months</option>)}</select></label>
         </div>
-        {g && (<Table><tbody>
+        {g && !error && (<Table><tbody>
           <tr><td>Value per hedged hour</td><td className="r">{usd(g.value, 4)}</td><td className="meta">× {num(data.tenor_hours)} h over {data.tenor} mo = {usd(g.value * data.tenor_hours)}</td></tr>
           <tr><td>Delta</td><td className="r">{g.delta.toFixed(4)}</td><td>{g.unstable.delta ? <span className="pill bad">Unstable</span> : <span className="meta">half-bump {g.delta_half_bump.toFixed(4)}</span>}</td></tr>
           <tr><td>Gamma</td><td className="r">{g.gamma.toFixed(4)}</td><td>{g.unstable.gamma ? <span className="pill bad">Unstable</span> : <span className="meta">half-bump {g.gamma_half_bump.toFixed(4)}</span>}</td></tr>

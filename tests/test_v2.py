@@ -288,6 +288,10 @@ def test_review_fixes():
     tight = client.post("/v2/reverse", json={"paths": 5000}).json()
     assert loose["confidence"] == pytest.approx(0.80)
     assert loose["minimum_budget"]["budget_estimate"] < tight["minimum_budget"]["budget_estimate"]
+    # The estimate itself passes the whole-path breach count, also for a limit that is not a whole number of paths.
+    odd = client.post("/v1/analysis", json={"paths": 5000, "max_breach": 0.0333,
+                                           "budget_usd": client.post("/v2/reverse", json={"paths": 5000, "max_breach": 0.0333}).json()["minimum_budget"]["budget_estimate"]}).json()
+    assert odd["selected_ratio"] is not None
     # A user-entered price is never attributed to the public feed.
     run = client.post("/v1/analysis", json={"paths": 5000, "start_price": 5.0}).json()
     ans = client.post("/v2/analyst", json={"run_id": run["run_id"], "question": "Where does the price come from?"}).json()
@@ -295,3 +299,10 @@ def test_review_fixes():
     # The synthetic replay obeys the event limit of POST /v2/telemetry.
     client.post("/v2/contracts", json={"contract_id": "big", "gpus": 100_000})
     assert client.post("/v2/telemetry/replay", json={"contract_id": "big", "minutes": 30}).status_code == 413
+
+
+def test_analyst_refuses_unrelated_questions():
+    run = client.post("/v1/analysis", json={"paths": 5000}).json()
+    for q in ("What is the capital of France?", "Why is the sky blue?", "Which film won?"):
+        ans = client.post("/v2/analyst", json={"run_id": run["run_id"], "question": q}).json()
+        assert ans["answered"] is False and ans["evidence"] == []

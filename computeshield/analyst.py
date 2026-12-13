@@ -95,12 +95,12 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
         t = ("The lowest budget estimate is {reverse.min_budget} at a {reverse.min_budget_ratio} hedge, "
              "against the entered budget of {inputs.budget_usd}.")
         return {**out, **_render(t, m)}
-    if "cap" in q:
+    if re.search(r"\bcap\b", q):
         t = (f"On seed {seed} the full annual cap costs {{seed{seed}.cap.mean_cost}} on average including a "
              f"{{seed{seed}.cap.premium}} premium and exceeds the budget in {{seed{seed}.cap.breach_rate}} of years; "
              f"the {show}% swap exceeds it in {{seed{seed}.swap{show}.breach_rate}}.")
         return {**out, **_render(t, m)}
-    if "fail" in q or "why" in q or "breach" in q:
+    if "fail" in q or "breach" in q or ("why" in q and "budget" in q):
         if run["selected_ratio"] is None:
             t = ("No hedge ratio meets the {inputs.max_breach} limit. The estimated budget rises to {reverse.min_budget}. "
                  "The gap is {reverse.extra_budget} even at {reverse.min_budget_ratio} coverage of planned hours. "
@@ -110,7 +110,7 @@ def answer(question: str, run: dict, reverse: dict, other: dict | None = None) -
                  f"exceed {{inputs.budget_usd}}; at {{run.selected_ratio}} the rate is {{seed{seed}.swap{show}.breach_rate}}, "
                  "inside the {inputs.max_breach} limit.")
         return {**out, **_render(t, m)}
-    if "which" in q or "recommend" in q or "choose" in q or "hedge" in q:
+    if "hedge" in q or "ratio" in q or "recommend" in q:
         if run["selected_ratio"] is None:
             t = "No ratio passes in every seed, so none is recommended. The closest estimate needs a budget of {reverse.min_budget}."
         else:

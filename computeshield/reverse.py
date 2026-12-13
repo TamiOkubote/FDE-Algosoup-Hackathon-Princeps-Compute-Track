@@ -26,10 +26,16 @@ def max_affordable_price(budget: float, hours: float, hedge: float, strike: floa
 
 
 def required_budgets(batches: list[Paths], ratios: list[int], tail: float = TAIL) -> list[dict]:
-    """For each ratio, the larger (1 - tail) quantile of cost across the batches."""
+    """For each ratio, the larger budget that keeps breaches within `tail` across the batches."""
     out = []
     for r in ratios:
-        limits = [float(np.quantile(p.invoice - (r / 100) * p.swap, 1 - tail)) for p in batches]
+        limits = []
+        for p in batches:
+            cost = np.sort(p.invoice - (r / 100) * p.swap)
+            # The interpolated quantile can sit below the first budget that passes the whole-path
+            # breach count, so it is floored at that order statistic.
+            allowed = min(int(tail * cost.size + 1e-9), cost.size - 1)
+            limits.append(float(max(np.quantile(cost, 1 - tail), cost[cost.size - 1 - allowed])))
         out.append({"ratio": r, "required_budget": max(limits)})
     return out
 
