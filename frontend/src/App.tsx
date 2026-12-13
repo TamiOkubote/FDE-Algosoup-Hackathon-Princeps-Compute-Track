@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
+import Loader from "./Loader";
+import { jumpTo } from "./scroll";
 import AnimatedContent from "./reactbits/AnimatedContent";
 import CountUp from "./reactbits/CountUp";
 import DotGrid from "./reactbits/DotGrid";
@@ -160,7 +162,7 @@ export default function App() {
     const limit = result.resolved_inputs.max_breach;
     const data: Plotly.Data[] = Object.entries(result.per_seed).map(([seed, r], i) => ({
       type: "scatter", mode: "lines+markers", name: `Seed ${seed}`, x: r.map((m) => m.ratio as number), y: r.map((m) => m.breach_rate),
-      line: { color: i ? "#94a3b8" : C.swap, dash: i ? "dot" : "solid" }, marker: { size: 5 },
+      line: { color: i ? "#bf8276" : C.swap, dash: i ? "dot" : "solid" }, marker: { size: 5 },
       customdata: r.map((m) => m.breaches), hovertemplate: "%{x}% hedged<br>%{y:.3%} over budget<br>%{customdata:,} paths<extra>Seed " + seed + "</extra>",
     }));
     return {
@@ -170,7 +172,7 @@ export default function App() {
         yaxis: { title: { text: "Years over budget" }, tickformat: ".0%", rangemode: "tozero", gridcolor: C.grid },
         shapes: [
           { type: "line", x0: 0, x1: 100, y0: limit, y1: limit, line: { color: C.budget, width: 1.5, dash: "dash" } },
-          { type: "line", x0: ratio, x1: ratio, y0: 0, y1: 1, yref: "paper", line: { color: "#e6edf3", width: 1 } },
+          { type: "line", x0: ratio, x1: ratio, y0: 0, y1: 1, yref: "paper", line: { color: "#f2e3e0", width: 1 } },
         ],
         annotations: [{ x: 0, y: limit, text: `${pct(limit, 0)} tolerance`, showarrow: false, xanchor: "left", yshift: 9, font: { color: C.budget } }],
       } as Partial<Plotly.Layout>,
@@ -204,22 +206,43 @@ export default function App() {
   const metricLabels = ["Mean annual cost", "Worst 5% mean", "Over budget", "Upfront premium"];
   const cols = [column(floating, "$0"), column(hedged, "$0 assumed"), column(cap, cap ? usd(cap.premium) : "")];
 
+  const content = useRef<HTMLElement>(null);
+  // The tab row scrolls sideways on narrow screens; keep the focused or active tab fully inside it.
+  const showTab = (e: { currentTarget: HTMLElement }) => {
+    const b = e.currentTarget, nav = b.parentElement!;
+    const left = b.offsetLeft - nav.offsetLeft;
+    if (left < nav.scrollLeft) nav.scrollLeft = left;
+    else if (left + b.offsetWidth > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = left + b.offsetWidth - nav.clientWidth;
+  };
+  // A view opened from further down the page starts at its first section, just under the sticky bar.
+  const openTab = (id: typeof tab) => {
+    setTab(id);
+    const bar = document.querySelector(".topbar") as HTMLElement;
+    const top = content.current!.getBoundingClientRect().top + window.scrollY - bar.offsetHeight;
+    if (window.scrollY > top) jumpTo(top);
+  };
+
   return (
     <div className="page" ref={page}>
+      <Loader />
+      <div className="topbar">
+        <a className="brand" href="/" aria-label="ComputeShield" onClick={(e) => { e.preventDefault(); setTab("budget"); jumpTo(0); }}><i aria-hidden="true" />ComputeShield</a>
+        <nav className="tabs" role="tablist" aria-label="Views">
+          {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={(e) => { showTab(e); openTab(t.id); }} onFocus={showTab}>{t.label}</button>)}
+        </nav>
+        <a className="cta" href="https://gpurentalprices.com/data" target="_blank" rel="noreferrer">Price data <span aria-hidden="true">↗</span></a>
+      </div>
+
       <header>
-        <div className="hero-bg" aria-hidden="true"><DotGrid dotSize={3} gap={22} baseColor="#1a2532" activeColor="#2dd4bf" proximity={130} glow={0.4} fade={0.6} clickShock={false} /></div>
-        <div>
-          <p className="eyebrow"><ShinyText text="PRINCEPS × Algosoup · Challenge 2 · Research prototype" color="#7d8b9b" shineColor="#e6edf3" speed={3} /></p>
-          <SplitText tag="h1" text="ComputeShield" textAlign="left" trigger="load" delay={45} duration={0.9} />
-          <p className="lede">Maya, finance lead at an AI company, uses this to decide how much of next year's GPU bill to fix so that annual spend stays under budget in at least {pct(1 - draft.max_breach, 0)} of modelled years.</p>
-        </div>
+        <div className="hero-bg" aria-hidden="true"><DotGrid dotSize={2} gap={24} baseColor="#3a1810" activeColor="#ff5a2b" proximity={130} glow={0.4} fade={0.6} clickShock={false} /></div>
+        <p className="eyebrow"><ShinyText text="PRINCEPS × Algosoup · Challenge 2 · Research prototype" color="#ecc0b7" shineColor="#ffffff" speed={3} /></p>
+        <SplitText tag="h1" text="ComputeShield" textAlign="center" trigger="load" delay={45} duration={0.9} />
+        <p className="tagline">Fix enough of the GPU bill <span>to stay under budget</span></p>
+        <p className="lede">Maya, finance lead at an AI company, uses this to decide how much of next year's GPU bill to fix so that annual spend stays under budget in at least {pct(1 - draft.max_breach, 0)} of modelled years.</p>
         <div className="legend"><Tag kind="public" /><Tag kind="assumption" /><Tag kind="simulated" /></div>
       </header>
 
-      <nav className="tabs" role="tablist" aria-label="Views">
-        {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
-      </nav>
-
+      <main className="view" ref={content}>
       {error && <div className="banner bad">{error}</div>}
       {tab !== "budget" && <Labs tab={tab} inputs={pinned} result={result} />}
 
@@ -270,7 +293,8 @@ export default function App() {
         </div>
 
         {showOffers && snap && (
-          <Card kind="public offers">
+          <Card kind="public offers-card">
+            <div className="offers">
             <table>
               <thead><tr><th>Provider</th><th>Variant</th><th>Type</th><th>Instance</th><th>Stock</th><th className="r">USD / GPU-h</th></tr></thead>
               <tbody>{snap.comparables.map((o, i) => (
@@ -288,6 +312,7 @@ export default function App() {
               <p className="note"><a href={snap.reservations.source_url} target="_blank" rel="noreferrer">{snap.reservations.source_name}</a>, retrieved {utc(snap.reservations.retrieved_at)}. {snap.reservations.note} A 2-week to 1-year band gives no distinct monthly maturities, so no forward curve is built from it.</p>
             </>)}
             <p className="note">{snap.composite.rule}</p>
+          </div>
           </Card>
         )}
       </Reveal>
@@ -434,6 +459,7 @@ export default function App() {
         </Reveal>
       </>)}
       </div>
+      </main>
       <footer>Scenario study, not a market valuation, a tradable quote or investment advice. Price data: GPU Rental Prices (CC BY 4.0) and Lambda list prices.</footer>
     </div>
   );

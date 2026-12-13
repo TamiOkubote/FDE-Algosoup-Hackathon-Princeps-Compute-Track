@@ -6,12 +6,12 @@ export const signed = (v: number) => (v >= 0 ? "+" : "−") + usd(Math.abs(v));
 export const pct = (v: number, d = 3) => (v * 100).toFixed(d) + "%";
 export const num = (v: number, d = 0) => v.toLocaleString("en-US", { maximumFractionDigits: d });
 
-export const C = { float: "#fb923c", swap: "#2dd4bf", cap: "#a78bfa", budget: "#f87171", grid: "#1e2936" };
-const GLOW: Record<string, string> = { public: "#60a5fa", assumption: "#fbbf24", simulated: "#2dd4bf" };
+export const C = { float: "#bf8276", swap: "#ff5a2b", cap: "#f5c26b", budget: "#f2e3e0", grid: "rgba(242,227,224,0.09)" };
+const GLOW: Record<string, string> = { public: "#f2e3e0", assumption: "#f5c26b", simulated: "#ff5a2b" };
 
 export function Card({ kind = "", children }: { kind?: string; children: ReactNode }) {
   return (
-    <SpotlightCard className={`card ${kind}`} spotlightColor={GLOW[kind.split(" ")[0]] ?? "#94a3b8"} spotlightSize={320} intensity={0.1} borderGlow={0.5}>
+    <SpotlightCard className={`card ${kind}`} spotlightColor={GLOW[kind.split(" ")[0]] ?? "#ecc0b7"} spotlightSize={320} intensity={0.1} borderGlow={0.5}>
       {children}
     </SpotlightCard>
   );
