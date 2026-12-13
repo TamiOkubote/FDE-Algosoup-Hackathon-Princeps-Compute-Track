@@ -121,12 +121,14 @@ def load_snapshot(snapshot_id: str | None = None) -> dict:
         if snapshot_id not in ids:
             raise SnapshotError(f"unknown snapshot: {snapshot_id}")
         return _load(SNAPSHOT_DIR / f"{snapshot_id}.json")
-    errors = []
-    for sid in reversed(ids):
+    errors, valid = [], []
+    for sid in ids:
         try:
-            return _load(SNAPSHOT_DIR / f"{sid}.json")
-        except (SnapshotError, json.JSONDecodeError) as exc:
+            valid.append(_load(SNAPSHOT_DIR / f"{sid}.json"))
+        except (SnapshotError, json.JSONDecodeError, KeyError, ValueError) as exc:
             errors.append(f"{sid}: {exc}")
+    if valid:
+        return max(valid, key=lambda s: (_parse_time(s["observed_at"]), s["retrieved_at"] or ""))
     raise SnapshotError("no valid archived snapshot" + (": " + "; ".join(errors) if errors else ""))
 
 
