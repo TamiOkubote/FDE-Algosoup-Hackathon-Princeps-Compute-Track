@@ -389,7 +389,7 @@ export default function App() {
                 {ledger && (<>
                   <div className="card-head"><b>Seed {ledger.seed}, path {ledger.path}, {Math.round(ledger.hedge_ratio * 100)}% swap</b>
                     <button className="ghost" onClick={exportCsv}>Export CSV</button></div>
-                  <table className="ledger">
+                  <div className="scroll-x"><table className="ledger">
                     <thead><tr><th>Mo</th><th className="r">Planned h</th><th className="r">Billed h</th><th className="r">Index</th><th className="r">Provider</th><th className="r">Invoice</th><th className="r">Settlement</th><th className="r">Net cost</th></tr></thead>
                     <tbody>
                       {ledger.rows.map((r) => (
@@ -397,7 +397,7 @@ export default function App() {
                           <td className="r">{usd(r.gross_invoice)}</td><td className={"r " + (r.settlement >= 0 ? "ok" : "fail")}>{signed(r.settlement)}</td><td className="r">{usd(r.net_cost)}</td></tr>))}
                       <tr className="total"><td>Sum</td><td /><td className="r">{num(ledger.totals.billed_hours)}</td><td /><td /><td className="r">{usd(ledger.totals.gross_invoice)}</td><td className="r">{signed(ledger.totals.settlement)}</td><td className="r">{usd(ledger.totals.net_cost)}</td></tr>
                     </tbody>
-                  </table>
+                  </table></div>
                   <p className="note">Reconciles to the annual figure {usd(ledger.annual_cost, 2)} (difference {usd(Math.abs(ledger.reconciliation_difference), 2)}), which is {ledger.annual_cost > inputs.budget_usd ? "over" : "within"} the {usd(inputs.budget_usd)} budget.
                     Split: fixed cost {usd(ledger.decomposition.fixed_cost)} + unmatched volume {usd(ledger.decomposition.unmatched_volume)} + provider spread {usd(ledger.decomposition.provider_spread)}. A positive settlement is paid to the buyer. The ledger shows swap cash flows only; on this path the full annual cap would pay {usd(ledger.cap_payout)}.</p>
                 </>)}

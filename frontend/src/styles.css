@@ -77,3 +77,5 @@ footer { margin-top: 28px; color: var(--mute); font-size: 12px; }
 .kpi b { font-size: 24px; font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .kpi.good b { color: #34d399; } .kpi.bad b { color: var(--bad); }
 @media (max-width: 900px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } h1 { font-size: 36px; } }
+.scroll-x { overflow-x: auto; }
+.scroll-x table { min-width: 560px; }
