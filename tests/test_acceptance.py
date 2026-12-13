@@ -162,3 +162,30 @@ def test_malformed_snapshot_rejected_and_cache_kept(tmp_path, monkeypatch):
     monkeypatch.setattr(market, "refresh_snapshot", lambda: (None, "ConnectTimeout: timed out"))
     body = client.get("/v1/snapshots/latest", params={"refresh": True}).json()
     assert body["refresh_failed"] and body["selected"]["usd_per_gpu_hour"] == 4.59
+
+
+def test_latest_snapshot_is_newest_observation_not_highest_name(tmp_path, monkeypatch):
+    import json as _json
+    from computeshield import market as m
+    raw = _json.loads((m.SNAPSHOT_DIR / "gpurentalprices-20261213.json").read_text())
+    monkeypatch.setattr(m, "SNAPSHOT_DIR", tmp_path)
+    for name, stamp in (("gpurentalprices-20261213", "2026-12-13T06:00:00Z"),
+                        ("gpurentalprices-20261213-0aaaaaaa", "2026-12-13T18:00:00Z"),
+                        ("gpurentalprices-20261213-ffffffff", "2026-12-13T12:00:00Z")):
+        (tmp_path / f"{name}.json").write_text(_json.dumps({**raw, "generated_at": stamp}))
+    assert m.load_snapshot()["snapshot_id"] == "gpurentalprices-20261213-0aaaaaaa"
+
+
+def test_horizon_beyond_one_year_is_rejected():
+    from fastapi.testclient import TestClient
+    from computeshield.service import app
+    assert TestClient(app).post("/v1/analysis", json={"months": 24, "paths": 1000}).status_code == 422
+
+
+def test_histogram_range_covers_swap_costs_above_floating():
+    from computeshield.simulation import simulate, histograms
+    p = simulate(42, 5000, 12, 46720.0, 4.59, 4.59, 1.5, 0.35, 0.10, 0.10, 10.0)
+    h = histograms(p, [0, 100], p.invoice, 2_850_000)
+    counts = h["swap"]["100"]
+    assert counts[-1] < 0.01 * sum(counts)
+    assert sum(counts) == 5000
