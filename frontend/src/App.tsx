@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { gsap } from "gsap";
 import { useGSAP } from "@gsap/react";
 import Loader from "./Loader";
+import { jumpTo } from "./scroll";
 import AnimatedContent from "./reactbits/AnimatedContent";
 import CountUp from "./reactbits/CountUp";
 import DotGrid from "./reactbits/DotGrid";
@@ -205,13 +206,22 @@ export default function App() {
   const metricLabels = ["Mean annual cost", "Worst 5% mean", "Over budget", "Upfront premium"];
   const cols = [column(floating, "$0"), column(hedged, "$0 assumed"), column(cap, cap ? usd(cap.premium) : "")];
 
+  const content = useRef<HTMLDivElement>(null);
+  // A view opened from further down the page starts at its first section, just under the sticky bar.
+  const openTab = (id: typeof tab) => {
+    setTab(id);
+    const bar = document.querySelector(".topbar") as HTMLElement;
+    const top = content.current!.getBoundingClientRect().top + window.scrollY - bar.offsetHeight;
+    if (window.scrollY > top) jumpTo(top);
+  };
+
   return (
     <div className="page" ref={page}>
       <Loader />
       <div className="topbar">
-        <a className="brand" href="/" aria-label="ComputeShield"><i aria-hidden="true" />ComputeShield</a>
+        <a className="brand" href="/" aria-label="ComputeShield" onClick={(e) => { e.preventDefault(); setTab("budget"); jumpTo(0); }}><i aria-hidden="true" />ComputeShield</a>
         <nav className="tabs" role="tablist" aria-label="Views">
-          {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => setTab(t.id)}>{t.label}</button>)}
+          {TABS.map((t) => <button key={t.id} role="tab" aria-selected={tab === t.id} className={tab === t.id ? "on" : ""} onClick={() => openTab(t.id)}>{t.label}</button>)}
         </nav>
         <a className="cta" href="https://gpurentalprices.com/data" target="_blank" rel="noreferrer">Price data <span aria-hidden="true">↗</span></a>
       </div>
@@ -225,6 +235,7 @@ export default function App() {
         <div className="legend"><Tag kind="public" /><Tag kind="assumption" /><Tag kind="simulated" /></div>
       </header>
 
+      <div ref={content} />
       {error && <div className="banner bad">{error}</div>}
       {tab !== "budget" && <Labs tab={tab} inputs={pinned} result={result} />}
 
