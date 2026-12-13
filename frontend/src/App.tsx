@@ -336,7 +336,7 @@ export default function App() {
                   <thead><tr><th>Over budget at {ratio}%</th>{Object.keys(result.per_seed).map((s) => <th className="r" key={s}>Seed {s}</th>)}</tr></thead>
                   <tbody>
                     <tr><td>Breach rate</td>{Object.values(result.per_seed).map((r, i) => { const m = r.find((x) => x.ratio === ratio)!; return <td key={i} className={"r " + (m.breach_rate <= inputs.max_breach ? "ok" : "fail")}>{pct(m.breach_rate)}</td>; })}</tr>
-                    <tr><td>Paths over budget</td>{Object.values(result.per_seed).map((r, i) => <td key={i} className="r">{num(r.find((x) => x.ratio === ratio)!.breaches)} / {num(inputs.max_breach * inputs.paths)} allowed</td>)}</tr>
+                    <tr><td>Paths over budget</td>{Object.values(result.per_seed).map((r, i) => <td key={i} className="r">{num(r.find((x) => x.ratio === ratio)!.breaches)} / {num(Math.floor(inputs.max_breach * inputs.paths + 1e-9))} allowed</td>)}</tr>
                     <tr><td>95% sampling interval</td>{Object.values(result.per_seed).map((r, i) => { const m = r.find((x) => x.ratio === ratio)!; return <td key={i} className="r">{pct(m.breach_ci95[0], 2)} to {pct(m.breach_ci95[1], 2)}</td>; })}</tr>
                   </tbody>
                 </table></div>

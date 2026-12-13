@@ -108,7 +108,7 @@ def analysis(req: AnalysisRequest):
         margin = [row for row in rows if abs(row["breach_rate"] - req.max_breach) <= 1.96 * row["breach_se"]]
         for row in margin:
             warnings.append(f"Seed {seed}: the {row['ratio']}% hedge is within sampling noise of the limit "
-                            f"({row['breaches']:,} breaches against {req.max_breach * req.paths:,.0f} allowed).")
+                            f"({row['breaches']:,} breaches against {int(req.max_breach * req.paths + 1e-9):,} allowed).")
 
     first_seed = req.seeds[0]
     base = _paths(r, first_seed)

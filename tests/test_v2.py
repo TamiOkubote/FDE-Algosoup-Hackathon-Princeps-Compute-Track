@@ -311,3 +311,9 @@ def test_analyst_refuses_unrelated_questions():
     assert over["answered"] and "inputs.max_breach" in {e["metric_id"] for e in over["evidence"]}
     cost = client.post("/v2/analyst", json={"run_id": run["run_id"], "question": "Why does the recommended hedge cost more?"}).json()
     assert "seed42.swap0.mean_cost" in {e["metric_id"] for e in cost["evidence"]}
+
+
+def test_displayed_minimum_budget_passes_when_re_entered():
+    body = {"max_breach": 0.05001}
+    shown = round(client.post("/v2/reverse", json=body).json()["minimum_budget"]["budget_estimate"])
+    assert client.post("/v1/analysis", json={**body, "budget_usd": shown}).json()["selected_ratio"] is not None

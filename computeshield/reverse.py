@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 
 from .simulation import TAIL, Paths
@@ -35,7 +37,10 @@ def required_budgets(batches: list[Paths], ratios: list[int], tail: float = TAIL
             # The interpolated quantile can sit below the first budget that passes the whole-path
             # breach count, so it is floored at that order statistic.
             allowed = min(int(tail * cost.size + 1e-9), cost.size - 1)
-            limits.append(float(max(np.quantile(cost, 1 - tail), cost[cost.size - 1 - allowed])))
+            floor = float(cost[cost.size - 1 - allowed])
+            need = max(float(np.quantile(cost, 1 - tail)), floor)
+            # The UI shows whole dollars; the shown figure must still pass when typed back in.
+            limits.append(need if round(need) >= floor else float(math.ceil(floor)))
         out.append({"ratio": r, "required_budget": max(limits)})
     return out
 
